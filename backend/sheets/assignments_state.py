@@ -18,6 +18,7 @@ class AssignmentSlot:
     assignee_id: str | None
     last_action_at: datetime
     last_actor_id: str
+    quantity: int = 1
 
 
 def fold_assignment_log(entries: Sequence[AssignmentLogEntry]) -> list[AssignmentSlot]:
@@ -45,6 +46,7 @@ def fold_assignment_log(entries: Sequence[AssignmentLogEntry]) -> list[Assignmen
             assignee_id=entry.assignee_id,
             last_action_at=entry.timestamp,
             last_actor_id=entry.actor_id,
+            quantity=entry.quantity,
         )
         for entry in latest_by_slot.values()
         if entry.action == AssignmentAction.ADD

@@ -97,6 +97,7 @@ async def list_current_assignments(
             assignee_id=slot.assignee_id,
             last_action_at=slot.last_action_at,
             last_actor_id=slot.last_actor_id,
+            quantity=slot.quantity,
         )
         for slot in slots
     ]
@@ -119,6 +120,8 @@ async def add_assignment(
 
     if payload.item_id is not None:
         item = _find_active_item_or_404(items_repo, payload.item_id)
+        if payload.quantity > item.quantity:
+            raise AppError(422, "quantity_exceeds_stock", "quantity exceeds the registered quantity")
         # サーバーは常に extended_mode=True で評価する。「既定で見えるべきか」は
         # 候補一覧(GET /candidates)の関心事であり、追加時に問うのは
         # 「このアイテムを選ぶなら何が必要か」だけ。
@@ -158,6 +161,7 @@ async def add_assignment(
         "assignee_id": resolved_assignee_id or "",
         "action": "add",
         "actor_id": user.discord_user_id,
+        "quantity": str(payload.quantity),
     }
     await log_write(
         lambda: assignments_repo.append(add_record),
@@ -189,6 +193,7 @@ async def add_assignment(
         assignee_id=resolved_assignee_id,
         action=AssignmentAction.ADD,
         actor_id=user.discord_user_id,
+        quantity=payload.quantity,
     )
 
 

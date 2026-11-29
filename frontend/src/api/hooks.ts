@@ -21,6 +21,7 @@ import type {
   BudgetItem,
   BudgetItemCreateRequest,
   Item,
+  ItemBulkCreateRequest,
   ItemCreateRequest,
   ItemUpdateRequest,
   Task,
@@ -84,6 +85,16 @@ export function useCreateItem() {
   const queryClient = useQueryClient();
   return useMutation<Item, ApiError, ItemCreateRequest>({
     mutationFn: (payload) => itemsApi.create(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["items"] });
+    },
+  });
+}
+
+export function useCreateItemsBulk() {
+  const queryClient = useQueryClient();
+  return useMutation<Item[], ApiError, ItemBulkCreateRequest>({
+    mutationFn: (payload) => itemsApi.createBulk(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["items"] });
     },

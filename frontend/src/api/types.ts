@@ -38,6 +38,8 @@ export interface Item {
   category: Category;
   storage: Storage;
   note: string;
+  /** 同一品の個数(空欄は 1。sheets/schemas/items.py) */
+  quantity: number;
   is_active: boolean;
 }
 
@@ -48,6 +50,22 @@ export interface ItemCreateRequest {
   category: Category;
   storage: Storage;
   note: string;
+  quantity?: number;
+  owner_id?: string;
+}
+
+// routers/items_schemas.py の ItemBulkEntry / ItemBulkCreateRequest に対応
+export interface ItemBulkEntry {
+  name: string;
+  maker: string;
+  category: Category;
+  storage: Storage;
+  note: string;
+  quantity: number;
+}
+
+export interface ItemBulkCreateRequest {
+  items: ItemBulkEntry[];
   owner_id?: string;
 }
 
@@ -58,6 +76,7 @@ export interface ItemUpdateRequest {
   category?: Category;
   storage?: Storage;
   note?: string;
+  quantity?: number;
 }
 
 export interface Activity {
@@ -138,6 +157,7 @@ export interface AssignmentLogEntry {
   assignee_id: string | null;
   action: AssignmentAction;
   actor_id: string;
+  quantity: number;
 }
 
 // sheets/assignments_state.py の AssignmentSlot(畳み込み後の現在の割り当て)に対応
@@ -148,6 +168,7 @@ export interface AssignmentSlot {
   assignee_id: string | null;
   last_action_at: string;
   last_actor_id: string;
+  quantity: number;
 }
 
 // routers/assignments_schemas.py の ItemCandidateOut に対応
@@ -163,6 +184,7 @@ export interface AssignmentAddRequest {
   item_id?: string;
   custom_name?: string;
   assignee_id?: string;
+  quantity?: number;
 }
 
 // routers/assignments_schemas.py の AssignmentRemoveRequest に対応

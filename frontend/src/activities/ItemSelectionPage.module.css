@@ -241,3 +241,58 @@
   font-size: 13px;
   color: var(--ink);
 }
+
+.chipDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--cat-color);
+}
+
+.categorySection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.categoryTitle {
+  margin: 0;
+}
+
+.groupCard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cat-color);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.groupName {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.groupCount {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}

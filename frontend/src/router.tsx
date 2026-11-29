@@ -6,6 +6,7 @@ import { useAuth } from "./auth/AuthProvider";
 import { CalendarPage } from "./calendar/CalendarPage";
 import { AppLayout } from "./components/AppLayout";
 import { useI18n } from "./i18n/useI18n";
+import { ItemAddPage } from "./items/ItemAddPage";
 import { ItemsPage } from "./items/ItemsPage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
@@ -70,6 +71,7 @@ export function AppRouter() {
         <Route index element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="items" element={<ItemsPage />} />
+        <Route path="items/add" element={<ItemAddPage />} />
         <Route path="activities" element={<ActivitiesPage />} />
         <Route path="tasks" element={<TasksPage />} />
         <Route path="calendar" element={<CalendarPage />} />

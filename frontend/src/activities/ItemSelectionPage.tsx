@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import {
   useAddAssignment,
@@ -12,20 +12,11 @@ import { Button } from "../components/Button";
 import { DetailHeader } from "../components/DetailHeader";
 import type { Translate } from "../i18n/t";
 import { useI18n } from "../i18n/useI18n";
+import { CategoryBadge } from "../items/CategoryBadge";
+import { CATEGORIES, categoryColorVar, groupItems, groupsByCategory, normalizeText } from "../items/grouping";
 import { useUserDirectory } from "../users/useUserDirectory";
 import styles from "./ItemSelectionPage.module.css";
 
-const CATEGORIES: Category[] = [
-  "dripper",
-  "grinder",
-  "scale",
-  "kettle",
-  "pot",
-  "scoop",
-  "thermometer",
-  "server",
-  "other",
-];
 
 /** 拡張モードでのみ表示する候補(storage=owner かつ所有者が出席しない)かどうか。
  * バックエンドは常に extended_mode=true で候補を返す(sheets/assignment_candidates.py)ため、
@@ -56,6 +47,8 @@ export function ItemSelectionPage() {
   const [adHocAssigneeId, setAdHocAssigneeId] = useState("");
   const [checkedItemIds, setCheckedItemIds] = useState<Set<string>>(new Set());
   const [assigneeByItemId, setAssigneeByItemId] = useState<Record<string, string>>({});
+  const [quantityByItemId, setQuantityByItemId] = useState<Record<string, number>>({});
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
   const [isAddingSelection, setIsAddingSelection] = useState(false);
 
   const attendingUserIds = useMemo(
@@ -87,7 +80,7 @@ export function ItemSelectionPage() {
       if (!slot.item_id) continue;
       const item = itemsById.get(slot.item_id);
       if (!item) continue;
-      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+      counts.set(item.category, (counts.get(item.category) ?? 0) + slot.quantity);
     }
     return counts;
   }, [addedSlots, itemsQuery.data]);
@@ -104,8 +97,8 @@ export function ItemSelectionPage() {
 
   const matchesFilters = (candidate: ItemCandidate) => {
     if (category !== "all" && candidate.item.category !== category) return false;
-    const query = search.trim().toLowerCase();
-    if (query && !`${candidate.item.name} ${candidate.item.maker}`.toLowerCase().includes(query)) {
+    const query = normalizeText(search);
+    if (query && !normalizeText(`${candidate.item.name} ${candidate.item.maker}`).includes(query)) {
       return false;
     }
     return true;
@@ -142,6 +135,19 @@ export function ItemSelectionPage() {
     setAssigneeByItemId((prev) => ({ ...prev, [itemId]: assigneeId }));
   }
 
+  function setQuantityForItem(itemId: string, quantity: number) {
+    setQuantityByItemId((prev) => ({ ...prev, [itemId]: quantity }));
+  }
+
+  function toggleExpanded(key: string) {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
   async function handleAddSelected() {
     const targets = [...checkedItemIds]
       .map((id) => candidatesById.get(id))
@@ -156,11 +162,13 @@ export function ItemSelectionPage() {
             activity_id: currentActivityId,
             item_id: candidate.item.item_id,
             assignee_id: candidate.requires_assignee ? assigneeByItemId[candidate.item.item_id] : undefined,
+            quantity: quantityByItemId[candidate.item.item_id] ?? 1,
           }),
         ),
       );
       setCheckedItemIds(new Set());
       setAssigneeByItemId({});
+      setQuantityByItemId({});
     } finally {
       setIsAddingSelection(false);
     }
@@ -181,6 +189,70 @@ export function ItemSelectionPage() {
           setShowAdHocForm(false);
         },
       },
+    );
+  }
+
+  /** 候補を「所有者を区別しない品目グループ」にまとめ、カテゴリー別に表示する。
+   * グループを開くと所有者ごとの行が現れ、そこで持参数と持参担当を指定する。 */
+  function renderSections(candidates: ItemCandidate[]) {
+    const byItemId = new Map(candidates.map((c) => [c.item.item_id, c]));
+    const sections = groupsByCategory(groupItems(candidates.map((c) => c.item)));
+    return (
+      <div className={styles.candidateList}>
+        {sections.map(({ category: sectionCategory, groups }) => (
+          <section
+            key={sectionCategory}
+            className={styles.categorySection}
+            style={{ "--cat-color": categoryColorVar(sectionCategory) } as CSSProperties}
+          >
+            <h2 className={styles.categoryTitle}>
+              <CategoryBadge category={sectionCategory} />
+            </h2>
+            {groups.map((group) => {
+              const rows = group.rows
+                .map((row) => byItemId.get(row.item_id))
+                .filter((c): c is ItemCandidate => c !== undefined);
+              const checkedCount = rows.filter((c) => checkedItemIds.has(c.item.item_id)).length;
+              const isOpen = expandedKeys.has(group.key) || checkedCount > 0;
+              return (
+                <div key={group.key} className={styles.groupCard}>
+                  <button
+                    type="button"
+                    className={styles.groupHeader}
+                    aria-expanded={isOpen}
+                    onClick={() => toggleExpanded(group.key)}
+                  >
+                    <span className={styles.groupName}>
+                      {group.name}
+                      {group.maker && <>（{group.maker}）</>}
+                    </span>
+                    <span className={styles.groupCount}>
+                      {checkedCount > 0 && `${t("assignments.selectedCount", { count: checkedCount })} · `}
+                      {t("assignments.availableCount", { count: group.total })}
+                    </span>
+                  </button>
+                  {isOpen &&
+                    rows.map((candidate) => (
+                      <CandidateRow
+                        key={candidate.item.item_id}
+                        candidate={candidate}
+                        attendingUserIds={attendingUserIds}
+                        nameById={nameById}
+                        checked={checkedItemIds.has(candidate.item.item_id)}
+                        assigneeId={assigneeByItemId[candidate.item.item_id] ?? ""}
+                        quantity={quantityByItemId[candidate.item.item_id] ?? 1}
+                        onToggle={toggleChecked}
+                        onAssigneeChange={setAssigneeForItem}
+                        onQuantityChange={setQuantityForItem}
+                        t={t}
+                      />
+                    ))}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
     );
   }
 
@@ -238,8 +310,10 @@ export function ItemSelectionPage() {
                 key={c}
                 type="button"
                 className={`${styles.chip} ${category === c ? styles.chipActive : ""}`}
+                style={{ "--cat-color": categoryColorVar(c) } as CSSProperties}
                 onClick={() => setCategory(c)}
               >
+                <span className={styles.chipDot} aria-hidden="true" />
                 {t(`categories.${c}`)}
               </button>
             ))}
@@ -265,21 +339,7 @@ export function ItemSelectionPage() {
           ) : normalCandidates.length === 0 ? (
             <p className={styles.empty}>{t("assignments.noCandidates")}</p>
           ) : (
-            <div className={styles.candidateList}>
-              {normalCandidates.map((candidate) => (
-                <CandidateRow
-                  key={candidate.item.item_id}
-                  candidate={candidate}
-                  attendingUserIds={attendingUserIds}
-                  nameById={nameById}
-                  checked={checkedItemIds.has(candidate.item.item_id)}
-                  assigneeId={assigneeByItemId[candidate.item.item_id] ?? ""}
-                  onToggle={toggleChecked}
-                  onAssigneeChange={setAssigneeForItem}
-                  t={t}
-                />
-              ))}
-            </div>
+            renderSections(normalCandidates)
           )}
 
           <div className={styles.toggleRow}>
@@ -301,22 +361,7 @@ export function ItemSelectionPage() {
               {extendedCandidates.length === 0 ? (
                 <p className={styles.empty}>{t("assignments.noCandidates")}</p>
               ) : (
-                <div className={styles.candidateList}>
-                  {extendedCandidates.map((candidate) => (
-                    <div key={candidate.item.item_id} className={styles.extendedZoneRow}>
-                      <CandidateRow
-                        candidate={candidate}
-                        attendingUserIds={attendingUserIds}
-                        nameById={nameById}
-                        checked={checkedItemIds.has(candidate.item.item_id)}
-                        assigneeId={assigneeByItemId[candidate.item.item_id] ?? ""}
-                        onToggle={toggleChecked}
-                        onAssigneeChange={setAssigneeForItem}
-                        t={t}
-                      />
-                    </div>
-                  ))}
-                </div>
+                renderSections(extendedCandidates)
               )}
             </div>
           )}
@@ -359,8 +404,10 @@ function CandidateRow({
   nameById,
   checked,
   assigneeId,
+  quantity,
   onToggle,
   onAssigneeChange,
+  onQuantityChange,
   t,
 }: {
   candidate: ItemCandidate;
@@ -368,8 +415,10 @@ function CandidateRow({
   nameById: Map<string, string>;
   checked: boolean;
   assigneeId: string;
+  quantity: number;
   onToggle: (itemId: string) => void;
   onAssigneeChange: (itemId: string, assigneeId: string) => void;
+  onQuantityChange: (itemId: string, quantity: number) => void;
   t: Translate;
 }) {
   const barClass =
@@ -399,10 +448,27 @@ function CandidateRow({
       />
       <div className={styles.candidateInfo}>
         <span className={styles.candidateName}>
-          {candidate.item.maker} / {candidate.item.name}
+          {t("assignments.rowOwnerStock", {
+            name: nameById.get(candidate.item.owner_id) ?? t("items.legendClubroom"),
+            count: candidate.item.quantity,
+          })}
         </span>
         <span className={styles.candidateNote}>{note}</span>
       </div>
+      {checked && candidate.item.quantity > 1 && (
+        <select
+          className={styles.assigneeSelect}
+          aria-label={t("assignments.quantityLabel")}
+          value={quantity}
+          onChange={(event) => onQuantityChange(candidate.item.item_id, Number(event.target.value))}
+        >
+          {Array.from({ length: candidate.item.quantity }, (_, index) => index + 1).map((n) => (
+            <option key={n} value={n}>
+              {t("assignments.quantityOption", { count: n })}
+            </option>
+          ))}
+        </select>
+      )}
       {candidate.requires_assignee && (
         <select
           className={styles.assigneeSelect}

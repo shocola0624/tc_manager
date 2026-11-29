@@ -621,3 +621,27 @@ def test_adding_other_storage_item_does_not_send_dm(fake_client_factory):
 
     assert response.status_code == 200
     assert bot_client.dm_calls == []
+
+
+def test_add_assignment_rejects_quantity_over_registered_stock(fake_client_factory, active_user):
+    items, attendance, users, assignments = _repos(
+        fake_client_factory,
+        items_rows=[["i1", "CIRCLE", "V60", "", "dripper", "clubroom", "", "TRUE"]],
+        users_rows=[["u1", "Alice", "member", "TRUE", "ja", "2026-01-01T00:00:00+09:00"]],
+    )
+    client = _build_client(
+        assignments_repo=assignments,
+        items_repo=items,
+        attendance_repo=attendance,
+        users_repo=users,
+        active_user=active_user,
+        fake_client_factory=fake_client_factory,
+    )
+
+    response = client.post(
+        "/api/assignments", json={"activity_id": "a1", "item_id": "i1", "quantity": 2}
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "quantity_exceeds_stock"
+    assert assignments.read_all() == []

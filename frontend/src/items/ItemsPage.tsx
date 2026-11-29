@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { useNavigate } from "react-router-dom";
 import { useDeleteItem, useItems } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
 import type { Category, Item, Storage } from "../api/types";
@@ -9,34 +10,29 @@ import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
+import { CategoryBadge } from "./CategoryBadge";
+import { CATEGORIES, categoryColorVar, groupByOwner, groupItems } from "./grouping";
 import { ItemForm } from "./ItemForm";
 import styles from "./ItemsPage.module.css";
 import { canEditItem } from "./permissions";
 
-const CATEGORIES: Category[] = [
-  "dripper",
-  "grinder",
-  "scale",
-  "kettle",
-  "pot",
-  "scoop",
-  "thermometer",
-  "server",
-  "other",
-];
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 
-type ModalState = { mode: "create" } | { mode: "edit"; item: Item } | null;
+type ModalState = { mode: "edit"; item: Item } | null;
+type ViewMode = "byOwner" | "byItem";
 
-/** 持ち物一覧(screen-reference.dc(1).html の t6/t7)。自分/他人/部室で保有者を色分けし、
- * 登録・編集はモーダルで行う。カテゴリーは常時表示のチップで絞り込む。 */
+/** 持ち物一覧。「誰が何を持っているか」(人別)と「この品目を誰が何個持っているか」(品目別)を
+ * 切り替えて見られる。カテゴリーは色で見分けられ、同一品は個数にまとめて表示する。
+ * 追加は専用画面(/items/add)、編集はモーダルで行う。 */
 export function ItemsPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const itemsQuery = useItems();
   const { nameById, isPending: usersPending } = useUserDirectory();
   const deleteItem = useDeleteItem();
+  const navigate = useNavigate();
 
+  const [view, setView] = useState<ViewMode>("byOwner");
   const [categoryFilter, setCategoryFilter] = useState<Category | "all">("all");
   const [storageFilter, setStorageFilter] = useState<Storage | "all">("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
@@ -68,30 +64,49 @@ export function ItemsPage() {
     [activeItems, categoryFilter, storageFilter, ownerFilter],
   );
 
+  const ownerSections = useMemo(() => {
+    const byOwner = groupByOwner(visibleItems);
+    const rank = (ownerId: string): number =>
+      ownerId === user?.discord_user_id ? 0 : ownerId === CIRCLE_OWNER_ID ? 1 : 2;
+    return [...byOwner.entries()]
+      .map(([ownerId, items]) => ({
+        ownerId,
+        items: [...items].sort((a, b) => a.name.localeCompare(b.name, "ja")),
+        total: items.reduce((sum, item) => sum + item.quantity, 0),
+      }))
+      .sort(
+        (a, b) =>
+          rank(a.ownerId) - rank(b.ownerId) ||
+          ownerDisplayName(a.ownerId).localeCompare(ownerDisplayName(b.ownerId), "ja"),
+      );
+    // ownerDisplayName は nameById / t に依存する
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleItems, user, nameById, t]);
+
+  const itemGroups = useMemo(() => groupItems(visibleItems), [visibleItems]);
+
   if (itemsQuery.isPending || usersPending || !user) {
     return <p>{t("common.loading")}</p>;
   }
 
   // 保有者による色分け(自分/他人/部室)。保管場所ではなく「誰の持ち物か」で分ける
   // (screen-reference.dc(1).html t6/t7 の凡例)。
-  function ownerKind(item: Item): "clubroom" | "mine" | "other" {
-    if (item.owner_id === CIRCLE_OWNER_ID) return "clubroom";
-    if (item.owner_id === user!.discord_user_id) return "mine";
+  function ownerKind(ownerId: string): "clubroom" | "mine" | "other" {
+    if (ownerId === CIRCLE_OWNER_ID) return "clubroom";
+    if (ownerId === user!.discord_user_id) return "mine";
     return "other";
   }
 
-  function ownedByLabel(item: Item): string {
-    const kind = ownerKind(item);
-    if (kind === "clubroom") return t("items.ownedByClubroom");
-    if (kind === "mine") return t("items.ownedByMe");
-    return t("items.ownedByOther", { name: ownerDisplayName(item.owner_id) });
-  }
-
-  function ownerColumnLabel(item: Item): string {
-    const kind = ownerKind(item);
+  function ownerLabel(ownerId: string): string {
+    const kind = ownerKind(ownerId);
     if (kind === "clubroom") return t("items.legendClubroom");
     if (kind === "mine") return t("items.legendMine");
-    return ownerDisplayName(item.owner_id);
+    return ownerDisplayName(ownerId);
+  }
+
+  function ownerSwatchColor(ownerId: string): string {
+    const kind = ownerKind(ownerId);
+    return kind === "clubroom" ? "var(--positive)" : kind === "mine" ? "var(--accent)" : "var(--muted)";
   }
 
   function closeModal() {
@@ -104,11 +119,40 @@ export function ItemsPage() {
     }
   }
 
+  function renderEditLink(item: Item) {
+    return canEditItem(item, user!) ? (
+      <button type="button" className={styles.editLink} onClick={() => setModal({ mode: "edit", item })}>
+        {t("items.editButton")}
+      </button>
+    ) : (
+      <span />
+    );
+  }
+
   return (
     <>
       <DetailHeader label={t("items.title")} fallbackTo="/" />
       <main>
         {itemsQuery.data && <InvalidRowsWarning invalidRows={itemsQuery.data.invalid_rows} />}
+
+        <div className={styles.toolbar}>
+          <div className={styles.viewToggle} role="group" aria-label={t("items.viewLabel")}>
+            {(["byOwner", "byItem"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                className={`${styles.viewButton} ${view === mode ? styles.viewButtonActive : ""}`}
+                onClick={() => setView(mode)}
+              >
+                {t(`items.view.${mode}`)}
+              </button>
+            ))}
+          </div>
+          <Button variant="cta" className={styles.addDesktop} onClick={() => navigate("/items/add")}>
+            {t("items.addButton")}
+          </Button>
+        </div>
 
         <div className={styles.toolbar}>
           <div className={styles.chips} role="group" aria-label={t("items.filterCategory")}>
@@ -124,19 +168,14 @@ export function ItemsPage() {
                 key={c}
                 type="button"
                 className={`${styles.chip} ${categoryFilter === c ? styles.chipActive : ""}`}
+                style={{ "--cat-color": categoryColorVar(c) } as CSSProperties}
                 onClick={() => setCategoryFilter(c)}
               >
+                <span className={styles.chipDot} aria-hidden="true" />
                 {t(`categories.${c}`)}
               </button>
             ))}
           </div>
-          <Button
-            variant="cta"
-            className={styles.addDesktop}
-            onClick={() => setModal({ mode: "create" })}
-          >
-            {t("items.addButton")}
-          </Button>
         </div>
 
         <div className={styles.legendRow}>
@@ -185,84 +224,110 @@ export function ItemsPage() {
 
         {visibleItems.length === 0 ? (
           <p className={styles.empty}>{t("items.emptyList")}</p>
+        ) : view === "byOwner" ? (
+          <div className={styles.groups}>
+            {ownerSections.map((section) => (
+              <section key={section.ownerId}>
+                <div className={styles.groupHeader}>
+                  <h2 className={styles.groupTitle}>
+                    <span className={styles.ownerTag}>
+                      <span
+                        className={styles.ownerSwatch}
+                        style={{ background: ownerSwatchColor(section.ownerId) }}
+                      />
+                      {ownerLabel(section.ownerId)}
+                    </span>
+                  </h2>
+                  <span className={styles.groupCount}>
+                    {t("items.totalCount", { count: section.total })}
+                  </span>
+                </div>
+                <ul className={styles.rows}>
+                  {section.items.map((item) => (
+                    <li
+                      key={item.item_id}
+                      className={styles.row}
+                      style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
+                    >
+                      <div className={styles.bar} />
+                      <div className={styles.main}>
+                        <div className={styles.name}>
+                          {item.name}
+                          {item.maker && <>（{item.maker}）</>}
+                        </div>
+                        <div className={styles.meta}>
+                          <CategoryBadge category={item.category} />
+                          <span>{t(`storage.${item.storage}`)}</span>
+                          {item.note && <span>{item.note}</span>}
+                        </div>
+                      </div>
+                      <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
+                      {renderEditLink(item)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         ) : (
-          <>
-            <div className={styles.tableHeader}>
-              <span />
-              <span>{t("items.tableName")}</span>
-              <span>{t("items.tableCategory")}</span>
-              <span>{t("items.tableOwner")}</span>
-              <span />
-            </div>
-            <ul className={styles.list}>
-              {visibleItems.map((item) => {
-                const kind = ownerKind(item);
-                return (
-                  <li key={item.item_id} className={styles.row}>
-                    <div
-                      className={`${styles.bar} ${
-                        kind === "clubroom"
-                          ? styles.barClubroom
-                          : kind === "mine"
-                            ? styles.barMine
-                            : styles.barOther
-                      }`}
-                    />
-                    <div className={styles.main}>
-                      <div className={styles.name}>
-                        {item.name}
-                        {item.maker && <>（{item.maker}）</>}
+          <div className={styles.groups}>
+            {itemGroups.map((group) => (
+              <section key={group.key}>
+                <div className={styles.groupHeader}>
+                  <h2 className={styles.groupTitle}>
+                    {group.name}
+                    {group.maker && <>（{group.maker}）</>}{" "}
+                    <CategoryBadge category={group.category} />
+                  </h2>
+                  <span className={styles.groupCount}>{t("items.totalCount", { count: group.total })}</span>
+                </div>
+                <ul className={styles.rows}>
+                  {group.rows.map((item) => (
+                    <li
+                      key={item.item_id}
+                      className={styles.row}
+                      style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
+                    >
+                      <div className={styles.bar} />
+                      <div className={styles.main}>
+                        <div className={styles.name}>
+                          <span className={styles.ownerTag}>
+                            <span
+                              className={styles.ownerSwatch}
+                              style={{ background: ownerSwatchColor(item.owner_id) }}
+                            />
+                            {ownerLabel(item.owner_id)}
+                          </span>
+                        </div>
+                        <div className={styles.meta}>
+                          <span>{t(`storage.${item.storage}`)}</span>
+                          {item.note && <span>{item.note}</span>}
+                        </div>
                       </div>
-                      <div className={styles.metaCombined}>
-                        {t(`categories.${item.category}`)} · {ownedByLabel(item)}
-                        {item.note && <> · {item.note}</>}
-                      </div>
-                    </div>
-                    <div className={styles.categoryCol}>{t(`categories.${item.category}`)}</div>
-                    <div className={styles.ownerCol}>{ownerColumnLabel(item)}</div>
-                    {canEditItem(item, user) ? (
-                      <button
-                        type="button"
-                        className={styles.editLink}
-                        onClick={() => setModal({ mode: "edit", item })}
-                      >
-                        {t("items.editButton")}
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                      <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
+                      {renderEditLink(item)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
 
-        <Button
-          variant="cta"
-          className={styles.addMobile}
-          onClick={() => setModal({ mode: "create" })}
-        >
+        <Button variant="cta" className={styles.addMobile} onClick={() => navigate("/items/add")}>
           {t("items.addButton")}
         </Button>
       </main>
 
       {modal && (
-        <Modal
-          title={modal.mode === "create" ? t("items.modalAddTitle") : t("items.modalEditTitle")}
-          onClose={closeModal}
-        >
-          {modal.mode === "create" ? (
-            <ItemForm mode="create" currentUser={user} onDone={closeModal} />
-          ) : (
-            <ItemForm
-              mode="edit"
-              item={modal.item}
-              currentUser={user}
-              onDone={closeModal}
-              onRequestDelete={() => handleDeleteFromModal(modal.item)}
-            />
-          )}
+        <Modal title={t("items.modalEditTitle")} onClose={closeModal}>
+          <ItemForm
+            mode="edit"
+            item={modal.item}
+            currentUser={user}
+            onDone={closeModal}
+            onRequestDelete={() => handleDeleteFromModal(modal.item)}
+          />
         </Modal>
       )}
     </>

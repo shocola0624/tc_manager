@@ -28,3 +28,14 @@ def parse_bool_default_true(value: Any) -> Any:
     if isinstance(value, str) and value.strip() == "":
         return True
     return parse_bool(value)
+
+
+def parse_int_default_one(value: Any) -> Any:
+    """空欄は 1 として扱う整数。quantity 列を後から足したとき、既存行が一斉に不正な行として
+    弾かれないようにするための救済措置(is_active と同じ方針)。"""
+    if isinstance(value, str):
+        stripped = value.strip()
+        return 1 if stripped == "" else stripped
+    if value is None:
+        return 1
+    return value

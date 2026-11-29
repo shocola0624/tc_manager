@@ -153,6 +153,7 @@ export function ActivityDetailPage() {
       item_id: slot.item_id ?? undefined,
       custom_name: slot.item_id ? undefined : (slot.custom_name ?? undefined),
       assignee_id: user.discord_user_id,
+      quantity: slot.quantity,
     });
   }
 
@@ -309,7 +310,10 @@ export function ActivityDetailPage() {
                   className={`${styles.itemRow} ${slot.assignee_id !== null ? styles.itemRowAssigned : ""}`}
                 >
                   <div className={styles.itemInfo}>
-                    <span className={styles.itemName}>{name}</span>
+                    <span className={styles.itemName}>
+                      {name}
+                      {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
+                    </span>
                     {item && (
                       <span className={styles.itemMeta}>
                         {item.maker} · {t(`categories.${item.category}`)}
@@ -340,7 +344,10 @@ export function ActivityDetailPage() {
                       className={styles.unassignedRow}
                     >
                       <div className={styles.itemInfo}>
-                        <span className={styles.itemName}>{name}</span>
+                        <span className={styles.itemName}>
+                      {name}
+                      {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
+                    </span>
                         {item && (
                           <span className={styles.itemMeta}>
                             {item.maker} · {t(`categories.${item.category}`)}

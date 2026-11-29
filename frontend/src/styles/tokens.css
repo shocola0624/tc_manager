@@ -59,3 +59,18 @@
     --content-max-width: 680px;
   }
 }
+
+/* カテゴリー色。持ち物の種類を一目で見分けるための固定パレット(コード値 -> 色)。
+   既存の意味色 --warn(橙)/ --cta(橙赤)/ --positive(緑)/ --accent(青)と混同しにくいよう、
+   彩度を抑えた別系統の色相に振る。色だけに頼らず、必ずラベルまたは点と併用する。 */
+:root {
+  --cat-dripper: oklch(55% 0.14 20);
+  --cat-grinder: oklch(52% 0.1 70);
+  --cat-scale: oklch(55% 0.11 195);
+  --cat-kettle: oklch(55% 0.13 290);
+  --cat-pot: oklch(55% 0.13 330);
+  --cat-scoop: oklch(58% 0.12 110);
+  --cat-thermometer: oklch(55% 0.12 235);
+  --cat-server: oklch(52% 0.1 160);
+  --cat-other: oklch(55% 0.01 260);
+}

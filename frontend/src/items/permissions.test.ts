@@ -12,6 +12,7 @@ function item(overrides: Partial<Item> = {}): Item {
     category: "dripper",
     storage: "owner",
     note: "",
+    quantity: 1,
     is_active: true,
     ...overrides,
   };

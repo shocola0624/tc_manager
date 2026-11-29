@@ -113,3 +113,15 @@ def test_clubroom_item_without_assignee_can_still_form_an_active_slot():
 
     assert len(result) == 1
     assert result[0].assignee_id is None
+
+
+def test_quantity_defaults_to_one_and_latest_add_wins():
+    entries = [
+        _entry(timestamp=datetime(2026, 9, 1, 10, 0, tzinfo=JST)),
+        _entry(timestamp=datetime(2026, 9, 1, 11, 0, tzinfo=JST), quantity=3),
+    ]
+
+    [slot] = fold_assignment_log(entries)
+
+    assert slot.quantity == 3
+    assert fold_assignment_log([_entry()])[0].quantity == 1
