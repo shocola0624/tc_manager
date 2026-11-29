@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import type { Item } from "../api/types";
+import { groupItems, groupByOwner, groupKey, groupsByCategory, normalizeText } from "./grouping";
+
+function item(overrides: Partial<Item>): Item {
+  return {
+    item_id: "i1",
+    owner_id: "u1",
+    name: "V60",
+    maker: "Hario",
+    category: "dripper",
+    storage: "owner",
+    note: "",
+    quantity: 1,
+    is_active: true,
+    ...overrides,
+  };
+}
+
+describe("normalizeText", () => {
+  it("全角・大文字小文字・空白のゆれを吸収する", () => {
+    expect(normalizeText("　Ｖ６０  02 ")).toBe("v60 02");
+  });
+});
+
+describe("groupItems", () => {
+  it("所有者が違っても同一品を 1 グループにまとめ、個数を合算する", () => {
+    const groups = groupItems([
+      item({ item_id: "i1", owner_id: "u1", quantity: 2 }),
+      item({ item_id: "i2", owner_id: "u2", name: "ｖ60", maker: "HARIO", quantity: 3 }),
+    ]);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0].total).toBe(5);
+    expect(groups[0].rows.map((r) => r.owner_id)).toEqual(["u1", "u2"]);
+  });
+
+  it("メーカーまたはカテゴリーが違えば別グループ", () => {
+    const groups = groupItems([
+      item({ item_id: "i1" }),
+      item({ item_id: "i2", maker: "Kalita" }),
+      item({ item_id: "i3", category: "server" }),
+    ]);
+
+    expect(groups).toHaveLength(3);
+    expect(groupKey("V60", "Hario", "dripper")).not.toBe(groupKey("V60", "Hario", "server"));
+  });
+});
+
+describe("groupByOwner", () => {
+  it("所有者ごとにまとめる", () => {
+    const byOwner = groupByOwner([
+      item({ item_id: "i1", owner_id: "u1" }),
+      item({ item_id: "i2", owner_id: "u2" }),
+      item({ item_id: "i3", owner_id: "u1" }),
+    ]);
+
+    expect(byOwner.get("u1")?.map((i) => i.item_id)).toEqual(["i1", "i3"]);
+    expect(byOwner.get("u2")).toHaveLength(1);
+  });
+});
+
+describe("groupsByCategory", () => {
+  it("カテゴリー順に並べ、空のカテゴリーは除く", () => {
+    const result = groupsByCategory(
+      groupItems([
+        item({ item_id: "i1", category: "server", name: "S" }),
+        item({ item_id: "i2", category: "dripper", name: "D" }),
+      ]),
+    );
+
+    expect(result.map((entry) => entry.category)).toEqual(["dripper", "server"]);
+  });
+});

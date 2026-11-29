@@ -47,6 +47,7 @@
     "assignee_not_allowed": "この持ち物には持参担当を指定できません。",
     "assignee_not_found": "指定した担当者が見つかりません。",
     "forbidden_assignee": "他人を持参担当に指名する権限がありません。",
+    "quantity_exceeds_stock": "登録されている個数を超えて割り当てることはできません。",
     "task_not_found": "タスクが見つかりません。",
     "forbidden_task_visibility": "この公開範囲のタスクを作成・変更する権限がありません。",
     "forbidden_task_assignee": "指定した担当者はこの公開範囲のタスクに割り当てられません。",
@@ -139,9 +140,28 @@
     "ownedByMe": "自分の持ち物",
     "ownedByOther": "{name}の持ち物",
     "ownedByClubroom": "部室の備品",
-    "tableName": "品名",
-    "tableCategory": "カテゴリー",
-    "tableOwner": "所有"
+    "formQuantity": "個数",
+    "viewLabel": "表示の切り替え",
+    "view": {
+      "byOwner": "人別",
+      "byItem": "品目別"
+    },
+    "totalCount": "合計 {count}個",
+    "quantityMultiplier": "×{count}",
+    "quantityCount": "{count}個",
+    "addPageTitle": "持ち物を追加",
+    "addPageLead": "登録済みの品目から選べます(複数選択可)。見つからなければ記入して追加してください。",
+    "catalogSearchPlaceholder": "品名・メーカーで検索",
+    "catalogEmpty": "該当する品目がありません。",
+    "mergeHint": "すでに{count}個登録済みです。この個数が加算されます。",
+    "newItemOption": "「{name}」を新規品目として追加",
+    "newItemButton": "リストにない持ち物を追加",
+    "newItemFormTitle": "新しい品目を記入",
+    "draftExistsHint": "同じ品目がすでに登録されています。上のリストから選ぶこともできます。",
+    "stackButton": "追加リストに入れる",
+    "pendingNewTitle": "新規に記入した品目",
+    "removeEntry": "取り消す",
+    "submitCount": "{count}件を追加"
   },
   "activities": {
     "title": "活動日一覧",
@@ -231,6 +251,10 @@
     "addAdHocButton": "リストにない器具を追加",
     "addSelectedButton": "選択した{count}件を追加",
     "addedCategoryCounts": "追加済み",
+    "availableCount": "利用可能 {count}個",
+    "rowOwnerStock": "{name}の分 · {count}個",
+    "quantityLabel": "持参する個数",
+    "quantityOption": "{count}個持参",
     "selectedCount": "{count}件選択中"
   },
   "budgetItems": {

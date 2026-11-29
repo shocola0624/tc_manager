@@ -15,6 +15,7 @@ import type {
   CurrentUser,
   Item,
   ItemCandidate,
+  ItemBulkCreateRequest,
   ItemCreateRequest,
   ItemUpdateRequest,
   ListResponse,
@@ -43,6 +44,7 @@ export const usersApi = {
 export const itemsApi = {
   list: () => apiClient.get<ListResponse<Item>>("/api/items"),
   create: (payload: ItemCreateRequest) => apiClient.post<Item>("/api/items", payload),
+  createBulk: (payload: ItemBulkCreateRequest) => apiClient.post<Item[]>("/api/items/bulk", payload),
   update: (itemId: string, payload: ItemUpdateRequest) =>
     apiClient.patch<Item>(`/api/items/${encodeURIComponent(itemId)}`, payload),
   remove: (itemId: string) => apiClient.delete<Item>(`/api/items/${encodeURIComponent(itemId)}`),

@@ -33,6 +33,13 @@ class SheetRepository:
         column_index = build_column_index(self._client.get_header_row(self._sheet_name))
         self._client.append_row(self._sheet_name, record_to_row(record, column_index))
 
+    def append_many(self, records: Sequence[Mapping[str, str]]) -> None:
+        """複数行を 1 回のリクエストで追記する(CLAUDE.md §8: ループ内で 1 行ずつ書かない)。"""
+        if not records:
+            return
+        column_index = build_column_index(self._client.get_header_row(self._sheet_name))
+        self._client.append_rows(self._sheet_name, [record_to_row(r, column_index) for r in records])
+
     def update_by_key(self, key_column: str, key_value: str, record: Mapping[str, str]) -> None:
         self.update_by_keys([key_column], [key_value], record)
 

@@ -105,7 +105,10 @@ Discord Bot の **Gateway (WebSocket) 接続は使わない**。プロセスの�
 | `category` | code | `dripper` / `grinder` / `scale` / `kettle` / `pot` / `scoop` / `thermometer` / `server` / `other` 等 |
 | `storage` | code | `clubroom` / `owner` / `other` |
 | `note` | string | 備考。`storage` が `other` の場合は保管場所をここに記載 |
+| `quantity` | int | 同一品の個数(1 以上)。**空欄は `1` として扱う**。区別しない同一品は 1 行に個数でまとめる |
 | `is_active` | bool | 既定 `TRUE`。**論理削除フラグ**。`assignments` の追記ログが `item_id` を参照し続けるため、削除は物理削除ではなくこれを `FALSE` にする形で行う。空欄は `TRUE` として扱う |
+
+**同一品の扱い**: 1 行は「所有者 × 品名 × メーカー × カテゴリー × 保管場所」の組で、個数を `quantity` に持つ。複数人が持つ同一品を横断して集計するための**グループキー**は、正規化した(品名, メーカー, カテゴリー)(NFKC・大文字小文字無視・空白圧縮。実装は `backend/sheets/item_grouping.py` とフロントの `items/grouping.ts` で同じ規則)。グループキーは**表示・集計専用**で、参照には使わない(`assignments` が参照するのは常に `item_id`)。部員が品名を直接直すと別グループに見えるだけで、参照は壊れない。登録時は、同じ所有者・同じグループキー・同じ保管場所の有効な行が既にあれば新規行を作らず `quantity` に加算する(`POST /api/items/bulk`。`items` は人が直接編集する前提のシートなので、この加算の read-modify-write は許容する)。カテゴリーの色はコード値からフロントの固定パレット(`--cat-*`)で決め、シートには持たない。
 
 ### `activities`
 
@@ -164,6 +167,7 @@ Discord Bot の **Gateway (WebSocket) 接続は使わない**。プロセスの�
 | `assignee_id` | string | 持参担当者。担当不要・未定の場合は空 |
 | `action` | code | `add` / `remove` |
 | `actor_id` | string | 操作者 |
+| `quantity` | int | 持参する個数。**空欄は `1`**。同じ枠(`activity_id` × `item_id`/`custom_name`)の最後の `add` の値が現在値になる(個数を変えるときは新しい値で `add` を追記する。read-modify-write は不要)。`items.quantity` を超えてはならない |
 
 **現在の割り当て状態は、この履歴をタイムスタンプ順に畳み込んで導出する。** シートを読んで状態を判定してから書き込む(read-modify-write)処理を書いてはならない。
 
@@ -194,6 +198,12 @@ Discord Bot の **Gateway (WebSocket) 接続は使わない**。プロセスの�
 | `clubroom` | **常時** | 不要(`assignee_id` は空のまま) |
 | `owner` | 所有者が `attending` の場合のみ | 自動的に所有者 |
 | `other` | 常時 | **要割り当て** |
+
+### 個数と表示
+
+- 候補は所有者を区別せず、品目(グループキー)ごとに**カテゴリー別**に表示し、利用可能な合計個数を出す。品目を開くと所有者ごとの行が現れ、そこで**持参数と持参担当**を指定する
+- 利用可能な個数は行単位の判定(上表)で決まる。`clubroom` / `other` は全個数、`owner` は所有者が `attending` のときのみ(拡張モードでは持参担当が必須)
+- 割り当て枠は引き続き `item_id` ごとに 1 つ。同じ行の個数を複数人で分担して持つ運用は未対応
 
 ### 拡張モード
 

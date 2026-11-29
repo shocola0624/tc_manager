@@ -5,19 +5,9 @@ import type { Category, CurrentUser, Item, Storage } from "../api/types";
 import { Button } from "../components/Button";
 import { useI18n } from "../i18n/useI18n";
 import styles from "./ItemForm.module.css";
+import { CATEGORIES } from "./grouping";
 import { canSetOwnerCircle } from "./permissions";
 
-const CATEGORIES: Category[] = [
-  "dripper",
-  "grinder",
-  "scale",
-  "kettle",
-  "pot",
-  "scoop",
-  "thermometer",
-  "server",
-  "other",
-];
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 
 interface ItemFormProps {
@@ -43,6 +33,7 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
   const [category, setCategory] = useState<Category>(item?.category ?? "dripper");
   const [storage, setStorage] = useState<Storage>(item?.storage ?? "owner");
   const [note, setNote] = useState(item?.note ?? "");
+  const [quantity, setQuantity] = useState(item?.quantity ?? 1);
   const [ownAsCircle, setOwnAsCircle] = useState(item?.owner_id === CIRCLE_OWNER_ID);
 
   const canChooseCircle = mode === "create" && canSetOwnerCircle(currentUser);
@@ -53,12 +44,12 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
     event.preventDefault();
     if (mode === "create") {
       createItem.mutate(
-        { name, maker, category, storage, note, owner_id: ownAsCircle ? CIRCLE_OWNER_ID : undefined },
+        { name, maker, category, storage, note, quantity, owner_id: ownAsCircle ? CIRCLE_OWNER_ID : undefined },
         { onSuccess: onDone },
       );
     } else if (item) {
       updateItem.mutate(
-        { itemId: item.item_id, payload: { name, maker, category, storage, note } },
+        { itemId: item.item_id, payload: { name, maker, category, storage, note, quantity } },
         { onSuccess: onDone },
       );
     }
@@ -99,6 +90,17 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
               </option>
             ))}
           </select>
+        </label>
+        <label>
+          {t("items.formQuantity")}
+          <input
+            type="number"
+            min={1}
+            value={quantity}
+            onChange={(event) =>
+              setQuantity(Number.isFinite(event.target.valueAsNumber) ? Math.max(1, Math.floor(event.target.valueAsNumber)) : 1)
+            }
+          />
         </label>
         <label>
           {t("items.formNote")}

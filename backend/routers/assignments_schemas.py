@@ -11,6 +11,7 @@ class AssignmentAddRequest(BaseModel):
     item_id: str | None = None
     custom_name: str | None = Field(default=None, min_length=1)
     assignee_id: str | None = None
+    quantity: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")
     def _item_id_xor_custom_name(self) -> Self:
@@ -44,3 +45,4 @@ class AssignmentSlotOut(BaseModel):
     assignee_id: str | None
     last_action_at: datetime
     last_actor_id: str
+    quantity: int = 1

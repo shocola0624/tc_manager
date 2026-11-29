@@ -147,3 +147,12 @@ ngrok http 8000
 |---|---|---|
 | `GET /api/activities/current-window` | 要ログイン | 直近(過去1週間〜今後)の活動のみを返す軽量版。ホーム画面向け。過去の活動一覧には `GET /api/activities` を使うこと |
 | `GET /api/attendance/current-window` | 要ログイン | 上記の活動に紐づく出欠のみを返す軽量版 |
+
+## 持ち物の個数(quantity 列)
+
+`items` と `assignments` に `quantity` 列を追加してから使う(空欄は 1 として扱われるため既存行のバックフィルは不要)。
+列が無い状態で quantity を書き込んでも保存されないので、デプロイ前に一度実行すること。
+
+```bash
+cd backend && source .venv/bin/activate && python scripts/add_quantity_columns.py
+```
