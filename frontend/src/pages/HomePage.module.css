@@ -70,27 +70,27 @@
 
 .cardLabel {
   font-weight: 600;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
 .dateTime {
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 16px;
   color: var(--ink);
 }
 
 .location {
   text-align: right;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: var(--space-2);
 }
 
 .title {
   font-weight: 700;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.4;
   margin: var(--space-4) 0 0;
 }
@@ -101,7 +101,7 @@
 }
 
 .description {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--muted);
   margin: var(--space-2) 0 0;
@@ -115,8 +115,8 @@
 }
 
 .dot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex: none;
 }
@@ -134,7 +134,7 @@
 }
 
 .statusText {
-  font-size: 12px;
+  font-size: 16px;
   color: var(--ink);
 }
 
@@ -150,46 +150,119 @@
   border-left: 3px solid var(--accent);
   padding-left: var(--space-4);
   margin-top: var(--space-4);
-  font-size: 13px;
+  font-size: 16px;
   color: var(--ink);
 }
 
 .empty {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
+  margin: 0;
 }
 
-.navTiles {
+.tasksBlock {
+  margin-top: var(--space-9);
+}
+
+.sectionLabel {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.taskList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.taskRow {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--space-4);
-  margin-top: var(--space-6);
-}
-
-/* 画面幅が広がっても大きくなりすぎないよう、行に対して伸縮させず固定サイズにする
-   (以前は flex:1 + aspect-ratio で、コンテンツ幅が広い画面ほど正方形が巨大化していた)。 */
-.navTile {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  text-decoration: none;
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
+  text-decoration: none;
 }
 
-.navTileIcon {
+.taskTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.taskDue {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.taskDueOverdue {
+  color: var(--warn);
+}
+
+.more {
+  margin: var(--space-3) 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.navList {
+  margin-top: var(--space-9);
+  border-top: 1px solid var(--line);
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.navRowIcon {
+  flex: none;
   width: 24px;
   height: 24px;
   color: var(--accent);
 }
 
-.navTileLabel {
-  font-size: 11px;
+.navRowLabel {
+  flex: 1;
+  font-size: 16px;
   font-weight: 600;
+}
+
+.badge {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.badgeWarn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.navRowChevron {
+  color: var(--muted);
+  font-size: 20px;
 }

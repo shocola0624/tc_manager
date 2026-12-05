@@ -218,7 +218,11 @@
     "rsvpAbsent": "欠席で回答する",
     "changeAnswer": "回答を変更する",
     "yourItem": "持っていく器具",
-    "noUpcoming": "予定されている活動はありません。"
+    "noUpcoming": "予定されている活動はありません。",
+    "myTasksLabel": "自分のタスク",
+    "noTasks": "なし",
+    "taskOverdue": "期限切れ",
+    "tasksMore": "他{count}件"
   },
   "assignments": {
     "title": "持ち物の割り当て",

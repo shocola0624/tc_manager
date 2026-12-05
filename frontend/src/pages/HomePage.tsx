@@ -6,37 +6,73 @@ import {
   useCurrentWindowAttendance,
   useItems,
   useSetAttendance,
+  useTasks,
 } from "../api/hooks";
-import type { AttendanceStatus } from "../api/types";
+import type { AttendanceStatus, Task } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { isUpcoming } from "../activities/dateTime";
+import { isTaskOverdue } from "../tasks/overdue";
 import { Button } from "../components/Button";
 import { ActivitiesIcon, CalendarGridIcon, ItemsIcon, TasksIcon } from "../components/icons";
 import { useI18n } from "../i18n/useI18n";
 import styles from "./HomePage.module.css";
 
-/** 活動日・持ち物へ遷移する四角いアイコンボタン(下部タブバーの代わり)。 */
-function NavTiles() {
+/** 各画面へ遷移する1行リスト(アイコン・名前・件数バッジ)。下部タブバーの代わり。 */
+function NavList({ openTaskCount, overdueTaskCount }: { openTaskCount: number; overdueTaskCount: number }) {
   const { t } = useI18n();
+  const rows = [
+    { to: "/activities", Icon: ActivitiesIcon, label: t("nav.activities") },
+    { to: "/items", Icon: ItemsIcon, label: t("nav.items") },
+    { to: "/tasks", Icon: TasksIcon, label: t("nav.tasks"), badge: openTaskCount, warn: overdueTaskCount > 0 },
+    { to: "/calendar", Icon: CalendarGridIcon, label: t("nav.calendar") },
+  ];
   return (
-    <div className={styles.navTiles}>
-      <Link to="/activities" className={styles.navTile}>
-        <ActivitiesIcon className={styles.navTileIcon} />
-        <span className={styles.navTileLabel}>{t("nav.activities")}</span>
-      </Link>
-      <Link to="/items" className={styles.navTile}>
-        <ItemsIcon className={styles.navTileIcon} />
-        <span className={styles.navTileLabel}>{t("nav.items")}</span>
-      </Link>
-      <Link to="/tasks" className={styles.navTile}>
-        <TasksIcon className={styles.navTileIcon} />
-        <span className={styles.navTileLabel}>{t("nav.tasks")}</span>
-      </Link>
-      <Link to="/calendar" className={styles.navTile}>
-        <CalendarGridIcon className={styles.navTileIcon} />
-        <span className={styles.navTileLabel}>{t("nav.calendar")}</span>
-      </Link>
-    </div>
+    <nav className={styles.navList}>
+      {rows.map(({ to, Icon, label, badge, warn }) => (
+        <Link key={to} to={to} className={styles.navRow}>
+          <Icon className={styles.navRowIcon} />
+          <span className={styles.navRowLabel}>{label}</span>
+          {badge ? <span className={`${styles.badge} ${warn ? styles.badgeWarn : ""}`}>{badge}</span> : null}
+          <span className={styles.navRowChevron} aria-hidden="true">›</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+const MAX_HOME_TASKS = 3;
+
+/** 自分が担当の未完了タスク。期限が近い順に最大3件、残りは「他N件」。 */
+function MyTasks({ tasks }: { tasks: Task[] }) {
+  const { t, formatDateTime } = useI18n();
+  const now = new Date();
+  return (
+    <section className={styles.tasksBlock}>
+      <h2 className={styles.sectionLabel}>{t("home.myTasksLabel")}</h2>
+      {tasks.length === 0 ? (
+        <p className={styles.empty}>{t("home.noTasks")}</p>
+      ) : (
+        <ul className={styles.taskList}>
+          {tasks.slice(0, MAX_HOME_TASKS).map((task) => {
+            const overdue = isTaskOverdue(task, now);
+            return (
+              <li key={task.task_id}>
+                <Link to="/tasks" className={styles.taskRow}>
+                  <span className={styles.taskTitle}>{task.title}</span>
+                  <span className={`${styles.taskDue} ${overdue ? styles.taskDueOverdue : ""}`}>
+                    {overdue ? `${t("home.taskOverdue")} ` : ""}
+                    {formatDateTime(task.due_at, { month: "numeric", day: "numeric" })}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {tasks.length > MAX_HOME_TASKS && (
+        <p className={styles.more}>{t("home.tasksMore", { count: tasks.length - MAX_HOME_TASKS })}</p>
+      )}
+    </section>
   );
 }
 
@@ -53,6 +89,7 @@ export function HomePage() {
   const attendanceQuery = useCurrentWindowAttendance();
   const assignmentsQuery = useCurrentAssignments();
   const itemsQuery = useItems();
+  const tasksQuery = useTasks();
   const setAttendance = useSetAttendance();
 
   const [isChangingAnswer, setIsChangingAnswer] = useState(false);
@@ -85,6 +122,19 @@ export function HomePage() {
       .map((slot) => (slot.item_id ? (itemsById.get(slot.item_id)?.name ?? slot.item_id) : (slot.custom_name ?? "")));
   }, [assignmentsQuery.data, itemsQuery.data, nextActivity, user]);
 
+  const myTasks = useMemo(() => {
+    if (!user) return [];
+    return (tasksQuery.data?.data ?? [])
+      .filter(
+        (task) =>
+          task.is_active &&
+          task.status !== "done" &&
+          task.assignees.some((assignee) => assignee.member_id === user.discord_user_id),
+      )
+      .sort((a, b) => a.due_at.localeCompare(b.due_at));
+  }, [tasksQuery.data, user]);
+  const overdueTaskCount = myTasks.filter((task) => isTaskOverdue(task)).length;
+
   if (
     activitiesQuery.isPending ||
     attendanceQuery.isPending ||
@@ -102,7 +152,8 @@ export function HomePage() {
         <p className={styles.heroTagline}>{t("home.heroTagline")}</p>
       </div>
         <p className={styles.empty}>{t("home.noUpcoming")}</p>
-        <NavTiles />
+        <MyTasks tasks={myTasks} />
+        <NavList openTaskCount={myTasks.length} overdueTaskCount={overdueTaskCount} />
       </main>
     );
   }
@@ -186,7 +237,8 @@ export function HomePage() {
         )}
       </div>
 
-      <NavTiles />
+      <MyTasks tasks={myTasks} />
+      <NavList openTaskCount={myTasks.length} overdueTaskCount={overdueTaskCount} />
     </main>
   );
 }
