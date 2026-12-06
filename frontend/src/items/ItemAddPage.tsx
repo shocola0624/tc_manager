@@ -6,6 +6,7 @@ import type { Category, ItemBulkEntry, Storage } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { DetailHeader } from "../components/DetailHeader";
+import { QuantityStepper } from "../components/QuantityStepper";
 import { useI18n } from "../i18n/useI18n";
 import { CategoryBadge } from "./CategoryBadge";
 import {
@@ -28,10 +29,6 @@ interface Selection {
 
 interface NewEntry extends ItemBulkEntry {
   localId: number;
-}
-
-function clampQuantity(value: number): number {
-  return Number.isFinite(value) && value >= 1 ? Math.floor(value) : 1;
 }
 
 /**
@@ -164,8 +161,6 @@ export function ItemAddPage() {
       <DetailHeader label={t("items.addPageTitle")} fallbackTo="/items" />
       <main>
         <div className={styles.stack}>
-          <p className={styles.lead}>{t("items.addPageLead")}</p>
-
           {canChooseCircle && (
             <label className={styles.circleOption}>
               <input
@@ -276,17 +271,13 @@ export function ItemAddPage() {
                       </label>
                       {selection && (
                         <div className={styles.selectionControls}>
-                          <label>
-                            {t("items.formQuantity")}
-                            <input
-                              type="number"
-                              min={1}
+                          <div className={styles.qtyRow}>
+                            <QuantityStepper
                               value={selection.quantity}
-                              onChange={(event) =>
-                                updateSelection(group.key, { quantity: clampQuantity(event.target.valueAsNumber) })
-                              }
+                              onChange={(quantity) => updateSelection(group.key, { quantity })}
+                              ariaLabel={t("items.formQuantity")}
                             />
-                          </label>
+                          </div>
                           <label>
                             {t("items.formStorage")}
                             <select
@@ -366,15 +357,13 @@ export function ItemAddPage() {
                   ))}
                 </select>
               </label>
-              <label>
-                {t("items.formQuantity")}
-                <input
-                  type="number"
-                  min={1}
+              <div className={styles.qtyRow}>
+                <QuantityStepper
                   value={draft.quantity}
-                  onChange={(event) => setDraft({ ...draft, quantity: clampQuantity(event.target.valueAsNumber) })}
+                  onChange={(quantity) => setDraft({ ...draft, quantity })}
+                  ariaLabel={t("items.formQuantity")}
                 />
-              </label>
+              </div>
               <label>
                 {t("items.formNote")}
                 <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />

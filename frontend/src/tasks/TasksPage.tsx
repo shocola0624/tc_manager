@@ -1,36 +1,32 @@
 import { useMemo, useState } from "react";
-import { useDeleteTask, useTasks, useUpdateTask } from "../api/hooks";
-import type { Task, TaskStatus } from "../api/types";
+import { Link, useNavigate } from "react-router-dom";
+import { useTasks, useUpdateTask } from "../api/hooks";
+import type { TaskStatus } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
-import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import { isTaskOverdue } from "./overdue";
-import { TaskForm } from "./TaskForm";
 import styles from "./TasksPage.module.css";
 
 type Tab = "open" | "done";
 
 const STATUS_OPTIONS: TaskStatus[] = ["todo", "doing", "done"];
 
-type ModalState = { mode: "create" } | { mode: "edit"; task: Task } | null;
-
 /** タスク一覧。visibility に応じて見える範囲はサーバー側で既に絞られているため
  * (GET /api/tasks)、ここに表示されているタスクは全員が編集・ステータス変更できる。 */
 export function TasksPage() {
   const { t, formatDateTime } = useI18n();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const tasksQuery = useTasks();
-  const { nameById, activeUsers, isPending: usersPending } = useUserDirectory();
+  const { nameById, isPending: usersPending } = useUserDirectory();
   const updateTask = useUpdateTask();
-  const deleteTask = useDeleteTask();
 
   const [tab, setTab] = useState<Tab>("open");
-  const [modal, setModal] = useState<ModalState>(null);
 
   const activeTasks = useMemo(
     () => (tasksQuery.data?.data ?? []).filter((task) => task.is_active),
@@ -49,23 +45,13 @@ export function TasksPage() {
     return <p>{t("common.loading")}</p>;
   }
 
-  function closeModal() {
-    setModal(null);
-  }
-
-  function handleDeleteFromModal(task: Task) {
-    if (window.confirm(t("tasks.deleteConfirm"))) {
-      deleteTask.mutate(task.task_id, { onSuccess: closeModal });
-    }
-  }
-
   return (
     <>
       <main>
         <PageHeader
           title={t("nav.tasks")}
           action={
-            <Button variant="cta" onClick={() => setModal({ mode: "create" })}>
+            <Button variant="cta" onClick={() => navigate("/tasks/new")}>
               {t("tasks.addButton")}
             </Button>
           }
@@ -100,9 +86,9 @@ export function TasksPage() {
                   <div className={styles.main}>
                     <div className={styles.titleRow}>
                       <span className={styles.title}>{task.title}</span>
-                      <button type="button" className={styles.editButton} onClick={() => setModal({ mode: "edit", task })}>
+                      <Link to={`/tasks/${task.task_id}/edit`} className={styles.editButton}>
                         {t("tasks.editButton")}
-                      </button>
+                      </Link>
                     </div>
                     <div className={`${styles.meta} ${overdue ? styles.metaOverdue : ""}`}>
                       {overdue ? `${t("home.taskOverdue")} ` : ""}
@@ -142,25 +128,6 @@ export function TasksPage() {
         )}
       </main>
 
-      {modal && (
-        <Modal
-          title={modal.mode === "create" ? t("tasks.modalAddTitle") : t("tasks.modalEditTitle")}
-          onClose={closeModal}
-        >
-          {modal.mode === "create" ? (
-            <TaskForm mode="create" currentUser={user} activeUsers={activeUsers} onDone={closeModal} />
-          ) : (
-            <TaskForm
-              mode="edit"
-              task={modal.task}
-              currentUser={user}
-              activeUsers={activeUsers}
-              onDone={closeModal}
-              onRequestDelete={() => handleDeleteFromModal(modal.task)}
-            />
-          )}
-        </Modal>
-      )}
     </>
   );
 }

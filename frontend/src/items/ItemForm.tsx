@@ -3,6 +3,7 @@ import { useCreateItem, useUpdateItem } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
 import type { Category, CurrentUser, Item, Storage } from "../api/types";
 import { Button } from "../components/Button";
+import { QuantityStepper } from "../components/QuantityStepper";
 import { useI18n } from "../i18n/useI18n";
 import styles from "./ItemForm.module.css";
 import { CATEGORIES } from "./grouping";
@@ -91,17 +92,10 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
             ))}
           </select>
         </label>
-        <label>
-          {t("items.formQuantity")}
-          <input
-            type="number"
-            min={1}
-            value={quantity}
-            onChange={(event) =>
-              setQuantity(Number.isFinite(event.target.valueAsNumber) ? Math.max(1, Math.floor(event.target.valueAsNumber)) : 1)
-            }
-          />
-        </label>
+        <div>
+          <span className={styles.fieldLabel}>{t("items.formQuantity")}</span>
+          <QuantityStepper value={quantity} onChange={setQuantity} ariaLabel={t("items.formQuantity")} />
+        </div>
         <label>
           {t("items.formNote")}
           <input value={note} onChange={(event) => setNote(event.target.value)} />

@@ -66,6 +66,8 @@
   color: var(--accent);
   font-size: 15px;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
 }
 
 .meta {
