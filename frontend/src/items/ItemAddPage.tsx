@@ -49,11 +49,12 @@ export function ItemAddPage() {
   const [selected, setSelected] = useState<Map<string, Selection>>(new Map());
   const [newEntries, setNewEntries] = useState<NewEntry[]>([]);
   const [draft, setDraft] = useState<ItemBulkEntry | null>(null);
-  // 選び終わったあと、サークル/自分のどちらの持ち物かを聞く段階(権限があるときだけ)
-  const [askingOwner, setAskingOwner] = useState(false);
+  // 最初に、サークル/自分のどちらの持ち物かを聞く(サークルを選べる人だけ。他の人は自分で固定)
+  const [ownerChoice, setOwnerChoice] = useState<"mine" | "circle" | null>(
+    user && canSetOwnerCircle(user) ? null : "mine",
+  );
   const [nextLocalId, setNextLocalId] = useState(1);
 
-  const canChooseCircle = user ? canSetOwnerCircle(user) : false;
   const defaultStorage: Storage = "owner";
 
   const activeItems = useMemo(
@@ -61,7 +62,6 @@ export function ItemAddPage() {
     [itemsQuery.data],
   );
   const groups = useMemo(() => groupItems(activeItems), [activeItems]);
-
 
   const visibleGroups = useMemo(() => {
     const query = normalizeText(search);
@@ -128,7 +128,8 @@ export function ItemAddPage() {
 
   const totalCount = selected.size + newEntries.length;
 
-  function handleSubmit(asCircle: boolean) {
+  function handleSubmit() {
+    const asCircle = ownerChoice === "circle";
     const fromCatalog: ItemBulkEntry[] = [];
     for (const [key, selection] of selected) {
       const group = groups.find((g) => g.key === key);
@@ -159,31 +160,17 @@ export function ItemAddPage() {
     );
   }
 
-  if (askingOwner) {
+  if (ownerChoice === null) {
     return (
       <>
         <main>
-          <button
-            type="button"
-            className={styles.ownerBack}
-            onClick={() => setAskingOwner(false)}
-          >
-            ‹ {t("items.backToPick")}
-          </button>
+          <DetailHeader label={t("nav.items")} fallbackTo="/items" />
           <h1 className={styles.ownerTitle}>{t("items.ownerPageTitle")}</h1>
           <div className={styles.ownerChoices}>
-            <button
-              type="button"
-              disabled={createBulk.isPending}
-              onClick={() => handleSubmit(false)}
-            >
+            <button type="button" onClick={() => setOwnerChoice("mine")}>
               {t("items.ownerMine")}
             </button>
-            <button
-              type="button"
-              disabled={createBulk.isPending}
-              onClick={() => handleSubmit(true)}
-            >
+            <button type="button" onClick={() => setOwnerChoice("circle")}>
               {t("items.ownerCircleChoice")}
             </button>
           </div>
@@ -470,9 +457,7 @@ export function ItemAddPage() {
           <Button
             variant="cta"
             disabled={totalCount === 0 || createBulk.isPending}
-            onClick={() =>
-              canChooseCircle ? setAskingOwner(true) : handleSubmit(false)
-            }
+            onClick={handleSubmit}
           >
             {t("items.submitCount", { count: totalCount })}
           </Button>
