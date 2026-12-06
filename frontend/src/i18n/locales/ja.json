@@ -224,6 +224,7 @@
   "home": {
     "monthLabel": "{year}年{month}月",
     "activitiesLabel": "活動",
+    "gearLine": "持ち物: {names}",
     "activitiesMore": "他{count}件",
     "noActivities": "なし",
     "answerAttend": "出席",
@@ -243,6 +244,7 @@
     "title": "持ち物の割り当て",
     "emptyCurrent": "まだ何も割り当てられていません。",
     "assigneeMissingWarning": "(持参担当が未定です)",
+    "removeConfirm": "「{name}」の担当を外しますか?",
     "removeButton": "解除",
     "addButton": "追加",
     "extendedModeToggle": "参加予定でない人の持ち物も表示する",
@@ -302,6 +304,14 @@
     "presetDeleteConfirm": "この定番を削除しますか?",
     "budgetTotal": "予算 ¥{amount}"
   },
+  "taskAdd": {
+    "title": "タスクを追加",
+    "customButton": "定番にないタスクを記入",
+    "withDeadline": "期限を付ける",
+    "noAssignee": "未定",
+    "submit": "{count}件を追加",
+    "error": "追加できなかったものがあります。もう一度試してください。"
+  },
   "taskPresets": {
     "tabShopping": "買い物",
     "tabTask": "タスク",
@@ -316,6 +326,9 @@
   },
   "budgetItems": {
     "totalLabel": "合計",
+    "addTitle": "予算を追加",
+    "nameField": "名前(例: 会場費)",
+    "amountField": "金額(円)",
     "title": "予算",
     "total": "合計 ¥{amount}",
     "amount": "¥{amount}",

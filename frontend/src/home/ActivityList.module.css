@@ -149,3 +149,9 @@
 .more {
   text-decoration: none;
 }
+
+/* 自分に割り当てられた持ち物(長いときは折り返す) */
+.gear {
+  font-size: 15px;
+  color: var(--accent);
+}

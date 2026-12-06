@@ -8,6 +8,8 @@ import { AppLayout } from "./components/AppLayout";
 import { useI18n } from "./i18n/useI18n";
 import { ActivityFormPage } from "./activities/ActivityFormPage";
 import { TaskFormPage } from "./tasks/TaskFormPage";
+import { TaskAddPage } from "./tasks/TaskAddPage";
+import { BudgetLineAddPage } from "./activities/BudgetLineAddPage";
 import { ShoppingAddPage } from "./shopping/ShoppingAddPage";
 import { ShoppingPresetFormPage } from "./shopping/ShoppingPresetFormPage";
 import { TaskPresetFormPage } from "./shopping/TaskPresetFormPage";
@@ -85,6 +87,8 @@ export function AppRouter() {
         <Route path="tasks/new" element={<TaskFormPage />} />
         <Route path="tasks/:taskId/edit" element={<TaskFormPage />} />
         <Route path="calendar" element={<CalendarPage />} />
+        <Route path="activities/:activityId/tasks/add" element={<TaskAddPage />} />
+        <Route path="activities/:activityId/budget/add" element={<BudgetLineAddPage />} />
         <Route path="activities/:activityId/shopping/add" element={<ShoppingAddPage />} />
         <Route path="presets" element={<ShoppingPresetsPage />} />
         <Route path="presets/tasks/new" element={<TaskPresetFormPage />} />
