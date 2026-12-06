@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from google.oauth2.service_account import Credentials
@@ -25,9 +26,14 @@ class SheetsClient:
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "SheetsClient":
-        credentials = Credentials.from_service_account_file(
-            settings.google_service_account_file, scopes=_SCOPES
-        )
+        if settings.google_service_account_json:
+            credentials = Credentials.from_service_account_info(
+                json.loads(settings.google_service_account_json), scopes=_SCOPES
+            )
+        else:
+            credentials = Credentials.from_service_account_file(
+                settings.google_service_account_file, scopes=_SCOPES
+            )
         service = build("sheets", "v4", credentials=credentials)
         return cls(service, settings.spreadsheet_id)
 
