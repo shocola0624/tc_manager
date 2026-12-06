@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCreateBudgetItem } from "../api/hooks";
+import { useAuth } from "../auth/AuthProvider";
+import { NEW_ACTIVITY, loadStaged, newStagedId, saveStaged } from "./stagedDraft";
 import { Button } from "../components/Button";
 import { DetailHeader } from "../components/DetailHeader";
 import { PageHeader } from "../components/PageHeader";
@@ -11,6 +13,7 @@ import styles from "../shopping/ShoppingAddPage.module.css";
 export function BudgetLineAddPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { activityId } = useParams<{ activityId: string }>();
   const createBudgetItem = useCreateBudgetItem();
   const [label, setLabel] = useState("");
@@ -18,10 +21,18 @@ export function BudgetLineAddPage() {
   const [error, setError] = useState(false);
 
   if (!activityId) return null;
-  const backTo = `/activities/${activityId}`;
+  const isNew = activityId === NEW_ACTIVITY;
+  const backTo = isNew ? "/activities/new" : `/activities/${activityId}`;
 
   function handleSubmit() {
     setError(false);
+    if (isNew && user) {
+      const staged = loadStaged(user.discord_user_id);
+      staged.budget.push({ id: newStagedId(), label: label.trim(), amount });
+      saveStaged(user.discord_user_id, staged);
+      navigate(backTo, { replace: true });
+      return;
+    }
     createBudgetItem.mutate(
       { activity_id: activityId!, label: label.trim(), amount_jpy: amount },
       { onSuccess: () => navigate(backTo, { replace: true }), onError: () => setError(true) },

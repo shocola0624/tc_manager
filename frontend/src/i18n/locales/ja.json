@@ -198,6 +198,8 @@
     "formOwner": "責任者",
     "formDescription": "概要",
     "formTarget": "対象者",
+    "targetParticipants": "イベント参加者",
+    "targetText": "記述",
     "formTasks": "タスク",
     "formNote": "備考",
     "announceButton": "アナウンス投稿",
