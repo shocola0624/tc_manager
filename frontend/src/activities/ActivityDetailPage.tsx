@@ -87,6 +87,9 @@ export function ActivityDetailPage() {
     [budgetItemsQuery.data, activityId],
   );
   const budgetTotal = budgetItemsForActivity.reduce((sum, item) => sum + item.amount_jpy, 0);
+  const shoppingItems = budgetItemsForActivity.filter((item) => item.unit_price_jpy !== null);
+  const otherBudgetItems = budgetItemsForActivity.filter((item) => item.unit_price_jpy === null);
+  const shoppingTotal = shoppingItems.reduce((sum, item) => sum + item.amount_jpy, 0);
 
   const isPending =
     activitiesQuery.isPending ||
@@ -269,11 +272,9 @@ export function ActivityDetailPage() {
             {assignedSlots.map((slot) => {
               const item = slot.item_id ? itemsById.get(slot.item_id) : undefined;
               const name = item ? item.name : (slot.custom_name ?? "");
-              const note =
+              const who =
                 slot.assignee_id !== null
-                  ? t("assignments.assignedToLabel", {
-                      name: nameById.get(slot.assignee_id) ?? slot.assignee_id,
-                    })
+                  ? (nameById.get(slot.assignee_id) ?? slot.assignee_id)
                   : t("assignments.clubroomNote");
               return (
                 <div key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`} className={styles.row}>
@@ -282,14 +283,16 @@ export function ActivityDetailPage() {
                       {name}
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
                     </span>
-                    <span className={styles.rowSub}>
-                      {item ? `${item.maker} · ${t(`categories.${item.category}`)} · ` : ""}
-                      {note}
-                    </span>
                   </div>
-                  <Button variant="text" disabled={removeAssignment.isPending} onClick={() => handleRemove(slot)}>
-                    {t("assignments.removeButton")}
-                  </Button>
+                  <button
+                    type="button"
+                    className={styles.who}
+                    disabled={removeAssignment.isPending}
+                    aria-label={`${who} ${t("assignments.removeButton")}`}
+                    onClick={() => handleRemove(slot)}
+                  >
+                    {who}
+                  </button>
                 </div>
               );
             })}
@@ -303,10 +306,6 @@ export function ActivityDetailPage() {
                     <span className={styles.rowTitle}>
                       {name}
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
-                    </span>
-                    <span className={`${styles.rowSub} ${styles.rowSubWarn}`}>
-                      {item ? `${item.maker} · ${t(`categories.${item.category}`)} · ` : ""}
-                      {t("assignments.unassignedSectionLabel")}
                     </span>
                   </div>
                   <Button variant="primary" disabled={addAssignment.isPending} onClick={() => handleClaim(slot)}>
@@ -329,11 +328,11 @@ export function ActivityDetailPage() {
             <h2 className={`${styles.band} ${styles.bandBlue}`}>
               <ItemsIcon className={styles.bandIcon} />
               {t("shopping.title")}
-              {budgetItemsForActivity.length > 0 && (
-                <span className={styles.bandSum}>¥{budgetTotal.toLocaleString("ja-JP")}</span>
+              {shoppingItems.length > 0 && (
+                <span className={styles.bandSum}>¥{shoppingTotal.toLocaleString("ja-JP")}</span>
               )}
             </h2>
-            {budgetItemsForActivity.map((budgetItem) => (
+            {shoppingItems.map((budgetItem) => (
               <div key={budgetItem.budget_item_id} className={styles.row}>
                 <button
                   type="button"
@@ -440,8 +439,26 @@ export function ActivityDetailPage() {
             <div className={styles.fieldList}>
               <div className={styles.budgetHeader}>
                 <span className={styles.fieldLabel}>{t("budgetItems.title")}</span>
-                <span className={styles.budgetTotal}>¥{budgetTotal.toLocaleString("ja-JP")}</span>
+                <span className={styles.budgetTotal}>
+                  {t("budgetItems.totalLabel")} ¥{budgetTotal.toLocaleString("ja-JP")}
+                </span>
               </div>
+              {shoppingItems.length > 0 && (
+                <div className={styles.row}>
+                  <div className={styles.rowMain}>
+                    <span className={styles.rowTitle}>{t("shopping.title")}</span>
+                  </div>
+                  <span className={styles.amount}>¥{shoppingTotal.toLocaleString("ja-JP")}</span>
+                </div>
+              )}
+              {otherBudgetItems.map((b) => (
+                <div key={b.budget_item_id} className={styles.row}>
+                  <div className={styles.rowMain}>
+                    <span className={styles.rowTitle}>{b.label}</span>
+                  </div>
+                  <span className={styles.amount}>¥{b.amount_jpy.toLocaleString("ja-JP")}</span>
+                </div>
+              ))}
               {activity.target && (
                 <div>
                   <span className={styles.fieldLabel}>{t("activities.detailTargetLabel")}</span>

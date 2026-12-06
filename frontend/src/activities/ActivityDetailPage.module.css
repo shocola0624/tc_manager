@@ -354,3 +354,14 @@
   border-color: var(--positive);
   background: var(--positive);
 }
+
+/* 器具の担当者名(タップで解除) */
+.who {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+}

@@ -314,6 +314,7 @@
     "includeSwitch": "定番のタスクを入れる"
   },
   "budgetItems": {
+    "totalLabel": "合計",
     "title": "予算",
     "total": "合計 ¥{amount}",
     "amount": "¥{amount}",
