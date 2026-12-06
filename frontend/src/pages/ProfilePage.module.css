@@ -16,14 +16,9 @@
   gap: 6px;
 }
 
-.field input {
-  padding: 11px 12px;
-  font-size: 15px;
-}
-
 .fieldLabel {
   display: block;
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -36,12 +31,12 @@
 }
 
 .errorText {
-  font-size: 12px;
+  font-size: 15px;
   color: var(--warn);
 }
 
 .successText {
-  font-size: 12px;
+  font-size: 15px;
   color: var(--positive);
 }
 
@@ -69,17 +64,18 @@
 }
 
 .statValue {
-  font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 26px;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--accent);
 }
 
 .statUnit {
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 12px;
+  font-size: 16px;
   color: var(--muted);
-  margin-left: 4px;
+  margin-left: 6px;
 }
 
 .categoriesHeaderRow {
@@ -92,15 +88,14 @@
 }
 
 .sectionTitle {
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: 700;
+  font-size: 18px;
 }
 
 .legend {
   display: flex;
   gap: var(--space-4);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -111,8 +106,8 @@
 }
 
 .legendDot {
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   border-radius: 2px;
 }
 
@@ -134,21 +129,23 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-button);
-  background: var(--bg);
+  min-height: 40px;
+  padding: 0 var(--space-6);
+  border-radius: 20px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
   color: var(--muted);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 16px;
   white-space: nowrap;
 }
 
 .categoryChipActive {
-  background: var(--positive-bg);
-  color: var(--positive);
+  background: var(--accent-bg);
+  border-color: var(--accent-bg);
+  color: var(--accent);
 }
 
 .categoryChipCount {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 14px;
 }

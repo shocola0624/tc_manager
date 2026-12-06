@@ -17,6 +17,8 @@ interface TaskFormProps {
   currentUser: CurrentUser;
   activeUsers: User[];
   onDone: () => void;
+  /** 作成モードで、関連する活動日をあらかじめ選んでおく(活動詳細から追加するとき)。 */
+  initialRelatedActivityId?: string;
   /** 編集モードでのみ渡す。渡された場合、フォーム下部に削除ボタンを表示する。 */
   onRequestDelete?: () => void;
 }
@@ -71,7 +73,15 @@ function visibilityOptionsFor(user: CurrentUser): Role[] {
 }
 
 /** 作成・編集共通のフォーム。task_id はアプリが採番するため入力項目に含めない。 */
-export function TaskForm({ mode, task, currentUser, activeUsers, onDone, onRequestDelete }: TaskFormProps) {
+export function TaskForm({
+  mode,
+  task,
+  currentUser,
+  activeUsers,
+  onDone,
+  initialRelatedActivityId,
+  onRequestDelete,
+}: TaskFormProps) {
   const { t, formatDateTime } = useI18n();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
@@ -89,7 +99,7 @@ export function TaskForm({ mode, task, currentUser, activeUsers, onDone, onReque
   const [time, setTime] = useState(draft?.time ?? initialSplit.time);
   const [visibility, setVisibility] = useState<Role>(task?.visibility ?? draft?.visibility ?? "member");
   const [relatedActivityId, setRelatedActivityId] = useState(
-    task?.related_activity_id ?? draft?.relatedActivityId ?? "",
+    task?.related_activity_id ?? initialRelatedActivityId ?? draft?.relatedActivityId ?? "",
   );
   const [reminderOffsets, setReminderOffsets] = useState(task?.reminder_offsets ?? draft?.reminderOffsets ?? "");
   const [assignees, setAssignees] = useState<TaskAssignee[]>(task?.assignees ?? draft?.assignees ?? []);

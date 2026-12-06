@@ -6,7 +6,7 @@ import { useAttendance, useItems } from "../api/hooks";
 import type { Category, CurrentUser } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
-import { DetailHeader } from "../components/DetailHeader";
+import { PageHeader } from "../components/PageHeader";
 import { useI18n } from "../i18n/useI18n";
 import styles from "./ProfilePage.module.css";
 
@@ -70,8 +70,8 @@ export function ProfilePage() {
 
   return (
     <>
-      <DetailHeader label={t("profile.title")} fallbackTo="/" />
       <main>
+        <PageHeader title={t("profile.title")} />
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.fieldStack}>
             <label className={styles.field}>

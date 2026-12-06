@@ -5,7 +5,7 @@
 }
 
 .empty {
-  font-size: 12px;
+  font-size: 15px;
   color: var(--muted);
   margin: 0;
 }
@@ -17,7 +17,7 @@
 }
 
 .amountInput {
-  width: 64px;
+  width: 72px;
   padding: var(--space-2) var(--space-3);
 }
 

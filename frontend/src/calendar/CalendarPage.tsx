@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useActivities, useTasks } from "../api/hooks";
 import type { Task } from "../api/types";
-import { DetailHeader } from "../components/DetailHeader";
+import { PageHeader } from "../components/PageHeader";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import { activityToEvent, taskToEvent } from "./eventSources";
@@ -125,29 +125,30 @@ export function CalendarPage() {
 
   return (
     <>
-      <DetailHeader label={t("calendar.title")} fallbackTo="/" />
-      <main>
-        <div className={styles.toolbar}>
-          <button
-            type="button"
-            className={styles.navButton}
-            onClick={() => setCursor((current) => addMonths(current, -1))}
-            aria-label={t("calendar.prevMonth")}
-          >
-            ←
-          </button>
-          <span className={styles.monthLabel}>
-            {formatDateTime(monthLabelIso, { year: "numeric", month: "long" })}
-          </span>
-          <button
-            type="button"
-            className={styles.navButton}
-            onClick={() => setCursor((current) => addMonths(current, 1))}
-            aria-label={t("calendar.nextMonth")}
-          >
-            →
-          </button>
-        </div>
+      <main className={styles.page}>
+        <PageHeader
+          title={formatDateTime(monthLabelIso, { year: "numeric", month: "long" })}
+          action={
+            <div className={styles.nav}>
+              <button
+                type="button"
+                className={styles.navButton}
+                onClick={() => setCursor((current) => addMonths(current, -1))}
+                aria-label={t("calendar.prevMonth")}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className={styles.navButton}
+                onClick={() => setCursor((current) => addMonths(current, 1))}
+                aria-label={t("calendar.nextMonth")}
+              >
+                ›
+              </button>
+            </div>
+          }
+        />
 
         <div className={styles.legend}>
           <span className={styles.legendItem}>

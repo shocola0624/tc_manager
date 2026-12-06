@@ -27,7 +27,7 @@ input,
 select,
 textarea {
   font-family: inherit;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 /* 連打・素早い再タップでブラウザが拡大(ダブルタップズーム)しないようにする。
@@ -42,24 +42,39 @@ summary {
   touch-action: manipulation;
 }
 
-/* デザイン未規定の画面(フォーム・持ち物一覧など)向けの汎用ベーススタイル。
-   components/Button.tsx を使う箇所はクラスの詳細度で上書きされる。 */
+/* 汎用ボタン(components/Button.tsx を使わない箇所向け)。 */
 button {
-  border-radius: var(--radius-button);
+  border-radius: 22px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  padding: var(--space-3) var(--space-5);
+  min-height: 44px;
+  padding: 0 var(--space-6);
   cursor: pointer;
 }
 
-input,
+/* 入力欄は枠なし・下線だけ(箱を作らない)。チェック・ラジオは除く。 */
+input:not([type="checkbox"], [type="radio"], [type="range"]),
 select,
 textarea {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-button);
-  padding: var(--space-2) var(--space-3);
+  min-height: 48px;
+  padding: 0 2px;
+  border: none;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
+  outline: none;
+}
+
+textarea {
+  padding-top: var(--space-3);
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-bottom-color: var(--accent);
 }
 
 a {
@@ -67,14 +82,15 @@ a {
 }
 
 h1 {
-  font-size: 18px;
+  font-size: 26px;
 }
 
 label {
   display: block;
-  font-size: 12px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--muted);
-  margin-top: var(--space-4);
+  margin-top: var(--space-7);
 }
 
 form {

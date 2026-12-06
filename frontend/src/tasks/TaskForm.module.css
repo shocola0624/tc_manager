@@ -1,7 +1,7 @@
 .fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 .fields label {
@@ -10,7 +10,7 @@
   gap: var(--space-1);
   margin-top: 0;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -29,7 +29,7 @@
 
 .assigneeLabel {
   font-weight: 600;
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -43,6 +43,10 @@
   flex: 1;
 }
 
+.footer {
+  justify-content: flex-end;
+}
+
 .deleteButton {
   display: block;
   width: 100%;
@@ -51,6 +55,6 @@
 
 .error {
   color: var(--warn);
-  font-size: 12px;
+  font-size: 15px;
   margin-top: var(--space-3);
 }
