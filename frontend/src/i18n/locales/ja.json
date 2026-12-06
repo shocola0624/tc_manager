@@ -4,7 +4,8 @@
     "reload": "再読み込み",
     "logout": "ログアウト",
     "close": "閉じる",
-    "notFound": "見つかりません"
+    "notFound": "見つかりません",
+    "none": "なし"
   },
   "invalidRows": {
     "title": "{count}件の不正な行があります",
@@ -180,6 +181,10 @@
     "emptyList": "該当する活動日はありません。",
     "ownerLabel": "責任者",
     "formTitle": "タイトル",
+    "formTitlePlaceholder": "例: 抽出比べ",
+    "durationMinutes": "{count}分",
+    "durationHours": "{count}時間",
+    "durationHoursMinutes": "{hours}時間{minutes}分",
     "formDate": "日付",
     "formStartTime": "開始時刻",
     "formDuration": "所要時間(分)",
@@ -318,6 +323,7 @@
     "modalAddTitle": "タスクを追加",
     "modalEditTitle": "タスクを編集",
     "formTitle": "タイトル",
+    "formTitlePlaceholder": "例: 豆の発注",
     "formDescription": "説明",
     "formDueDate": "期限日",
     "formDueTime": "期限時刻",

@@ -7,6 +7,9 @@ import { Button } from "../components/Button";
 import { useI18n } from "../i18n/useI18n";
 import { canAssignRole, roleRank } from "./permissions";
 import { ReminderOffsetsEditor } from "./ReminderOffsetsEditor";
+import { FormRow } from "../components/FormRow";
+import formStyles from "../components/FormFields.module.css";
+import { ActivitiesIcon, BellIcon, CalendarGridIcon, ClockIcon, PersonIcon } from "../components/icons";
 import styles from "./TaskForm.module.css";
 
 const VISIBILITY_OPTIONS: Role[] = ["member", "officer", "admin"];
@@ -185,35 +188,23 @@ export function TaskForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className={styles.fields}>
-        <label>
-          {t("tasks.formTitle")}
-          <input value={title} onChange={(event) => setTitle(event.target.value)} required minLength={1} />
-        </label>
-        <label>
-          {t("tasks.formDescription")}
-          <textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-        </label>
-        <label>
-          {t("tasks.formDueDate")}
+      <input
+        className={formStyles.title}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        placeholder={t("tasks.formTitlePlaceholder")}
+        aria-label={t("tasks.formTitle")}
+        required
+        minLength={1}
+      />
+      <div className={formStyles.rows}>
+        <FormRow icon={<CalendarGridIcon />} label={t("tasks.formDueDate")}>
           <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
-        </label>
-        <label>
-          {t("tasks.formDueTime")}
+        </FormRow>
+        <FormRow icon={<ClockIcon />} label={t("tasks.formDueTime")}>
           <input type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
-        </label>
-        <label>
-          {t("tasks.formVisibility")}
-          <select value={visibility} onChange={(event) => handleVisibilityChange(event.target.value as Role)}>
-            {visibilityOptions.map((role) => (
-              <option key={role} value={role}>
-                {t(`roles.${role}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("tasks.formRelatedActivity")}
+        </FormRow>
+        <FormRow icon={<ActivitiesIcon />} label={t("tasks.formRelatedActivity")}>
           <select value={relatedActivityId} onChange={(event) => setRelatedActivityId(event.target.value)}>
             <option value="">{t("tasks.formRelatedActivityNone")}</option>
             {activeActivities.map((activity) => (
@@ -222,10 +213,12 @@ export function TaskForm({
               </option>
             ))}
           </select>
-        </label>
-
-        <div className={styles.assigneeField}>
-          <span className={styles.assigneeLabel}>{t("tasks.formAssignees")}</span>
+        </FormRow>
+        <div className={styles.stackedRow}>
+          <span className={styles.stackedLabel}>
+            <PersonIcon className={styles.stackedIcon} />
+            {t("tasks.formAssignees")}
+          </span>
           <AssigneeCombobox
             value={assignees}
             onChange={setAssignees}
@@ -234,21 +227,37 @@ export function TaskForm({
             nameById={nameById}
           />
         </div>
-
-        <div className={styles.offsetsField}>
-          <span className={styles.assigneeLabel}>{t("tasks.reminderOffsetsLabel")}</span>
+        <div className={styles.stackedRow}>
+          <span className={styles.stackedLabel}>
+            <BellIcon className={styles.stackedIcon} />
+            {t("tasks.reminderOffsetsLabel")}
+          </span>
           <ReminderOffsetsEditor value={reminderOffsets} onChange={setReminderOffsets} />
         </div>
+        <details className={formStyles.fold}>
+          <summary className={formStyles.foldSummary}>{t("activities.detailsToggle")}</summary>
+          <div className={formStyles.foldBody}>
+            <label>
+              {t("tasks.formDescription")}
+              <textarea value={description} onChange={(event) => setDescription(event.target.value)} />
+            </label>
+            <label>
+              {t("tasks.formVisibility")}
+              <select value={visibility} onChange={(event) => handleVisibilityChange(event.target.value as Role)}>
+                {visibilityOptions.map((role) => (
+                  <option key={role} value={role}>
+                    {t(`roles.${role}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </details>
       </div>
 
-      <div className={styles.footer}>
-        <Button type="button" variant="secondary" onClick={onDone}>
-          {t("tasks.cancelButton")}
-        </Button>
-        <Button type="submit" variant="primary" disabled={pending}>
-          {t("tasks.saveButton")}
-        </Button>
-      </div>
+      <Button type="submit" variant="cta" className={formStyles.save} disabled={pending}>
+        {t("tasks.saveButton")}
+      </Button>
       {mode === "edit" && onRequestDelete && (
         <Button type="button" variant="warn" className={styles.deleteButton} onClick={onRequestDelete}>
           {t("tasks.deleteButton")}

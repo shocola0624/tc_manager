@@ -1,0 +1,81 @@
+/* 追加・編集フォームの共通部品(大きなタイトル欄・詳細の折りたたみ・保存ボタン) */
+.title {
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border: none;
+  border-bottom: 2px solid var(--accent);
+  background: transparent;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.title::placeholder {
+  color: #b5bbc6;
+}
+
+.rows {
+  margin-top: var(--space-4);
+}
+
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+
+.foldSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.foldSummary::-webkit-details-marker {
+  display: none;
+}
+
+.foldSummary::after {
+  content: "›";
+  font-size: 22px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.fold[open] > .foldSummary::after {
+  transform: rotate(90deg);
+}
+
+.foldBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.foldBody label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.foldBody textarea {
+  min-height: 72px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.save {
+  width: 100%;
+  min-height: 56px;
+  margin-top: var(--space-6);
+  border-radius: 28px;
+  font-size: 18px;
+  font-weight: 700;
+}
