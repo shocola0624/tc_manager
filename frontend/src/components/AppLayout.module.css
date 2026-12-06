@@ -1,7 +1,13 @@
 /* 写真は雰囲気だけの薄い背景。文字は写真の上に直接置かず、ほぼ不透明の膜の上に置く。 */
 .photo {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* スマホのブラウザは、スクロールでアドレスバーが縮むと画面の高さが変わる。
+     高さを「最大の画面」(lvh)に固定して、長い画面で背景の写真がずれたり伸び縮みしないようにする。 */
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   background-image: linear-gradient(rgba(245, 247, 249, 0.96), rgba(245, 247, 249, 0.96)),
     url("../assets/hand-drip.jpg");
