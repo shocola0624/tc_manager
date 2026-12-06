@@ -13,10 +13,12 @@ const MAX_ROWS = 5;
 interface ActivityListProps {
   upcoming: Activity[];
   statusByActivity: Map<string, AttendanceStatus>;
+  /** 自分に割り当てられた持ち物の名前(活動ID → 名前の一覧) */
+  gearByActivity: Map<string, string[]>;
 }
 
 /** これからの活動。未回答の行は、その場で出席/欠席を答えられる。回答済みは文字だけで、押すと変更できる。 */
-export function ActivityList({ upcoming, statusByActivity }: ActivityListProps) {
+export function ActivityList({ upcoming, statusByActivity, gearByActivity }: ActivityListProps) {
   const { t, formatDateTime } = useI18n();
   const setAttendance = useSetAttendance();
   const [changing, setChanging] = useState<Set<string>>(new Set());
@@ -66,6 +68,11 @@ export function ActivityList({ upcoming, statusByActivity }: ActivityListProps) 
                   <span className={styles.time}>
                     {formatDateTime(activity.starts_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                   </span>
+                  {(gearByActivity.get(activity.activity_id) ?? []).length > 0 && (
+                    <span className={styles.gear}>
+                      {t("home.gearLine", { names: (gearByActivity.get(activity.activity_id) ?? []).join("、") })}
+                    </span>
+                  )}
                 </Link>
                 {askNow ? (
                   <div className={styles.buttons}>

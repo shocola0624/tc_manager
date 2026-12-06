@@ -284,15 +284,20 @@ export function ActivityDetailPage() {
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className={styles.who}
-                    disabled={removeAssignment.isPending}
-                    aria-label={`${who} ${t("assignments.removeButton")}`}
-                    onClick={() => handleRemove(slot)}
-                  >
-                    {who}
-                  </button>
+                  <span className={styles.who}>{who}</span>
+                  {(canManage || slot.assignee_id === user.discord_user_id) && (
+                    <button
+                      type="button"
+                      className={styles.removeButton}
+                      aria-label={t("assignments.removeButton")}
+                      disabled={removeAssignment.isPending}
+                      onClick={() => {
+                        if (window.confirm(t("assignments.removeConfirm", { name }))) handleRemove(slot);
+                      }}
+                    >
+                      ×
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -429,7 +434,7 @@ export function ActivityDetailPage() {
                 </Link>
               ),
             )}
-            <button type="button" className={styles.addRow} onClick={() => navigate(`/tasks/new?activity=${activity.activity_id}`)}>
+            <button type="button" className={styles.addRow} onClick={() => navigate(`/activities/${activity.activity_id}/tasks/add`)}>
               ＋ {t("activities.addRelatedTask")}
             </button>
           </section>
@@ -459,6 +464,15 @@ export function ActivityDetailPage() {
                   <span className={styles.amount}>¥{b.amount_jpy.toLocaleString("ja-JP")}</span>
                 </div>
               ))}
+              {canManage && (
+                <button
+                  type="button"
+                  className={styles.addRow}
+                  onClick={() => navigate(`/activities/${activity.activity_id}/budget/add`)}
+                >
+                  ＋ {t("budgetItems.addTitle")}
+                </button>
+              )}
               {activity.target && (
                 <div>
                   <span className={styles.fieldLabel}>{t("activities.detailTargetLabel")}</span>
