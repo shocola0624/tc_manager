@@ -5,7 +5,12 @@ import { Button } from "../components/Button";
 import { useI18n } from "../i18n/useI18n";
 import type { User } from "../api/types";
 import { combineDateAndTimeToJstIso, splitJstIso } from "./dateTime";
+import { FormRow } from "../components/FormRow";
+import formStyles from "../components/FormFields.module.css";
+import { CalendarGridIcon, ClockIcon, PersonIcon, PinIcon } from "../components/icons";
 import styles from "./ActivityForm.module.css";
+
+const DURATION_STEPS = [30, 60, 90, 120, 150, 180, 240, 300, 360];
 
 interface ActivityFormProps {
   mode: "create" | "edit";
@@ -106,6 +111,17 @@ export function ActivityForm({
     });
   }, [mode, currentUserId, title, date, time, durationMin, location, ownerId, description, target, tasks, note]);
 
+  // 長さは30分刻みから選ぶ。既存の活動が刻み外の長さでも、その値を選択肢に残す。
+  const durationOptions = Array.from(new Set([...DURATION_STEPS, durationMin])).sort((a, b) => a - b);
+  function formatDuration(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (hours === 0) return t("activities.durationMinutes", { count: rest });
+    return rest === 0
+      ? t("activities.durationHours", { count: hours })
+      : t("activities.durationHoursMinutes", { hours, minutes: rest });
+  }
+
   const pending = createActivity.isPending || updateActivity.isPending;
   const error = mode === "create" ? createActivity.error : updateActivity.error;
 
@@ -138,35 +154,39 @@ export function ActivityForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className={styles.fields}>
-        <label>
-          {t("activities.formTitle")}
-          <input value={title} onChange={(event) => setTitle(event.target.value)} required minLength={1} />
-        </label>
-        <label>
-          {t("activities.formDate")}
+      <input
+        className={formStyles.title}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        placeholder={t("activities.formTitlePlaceholder")}
+        aria-label={t("activities.formTitle")}
+        required
+        minLength={1}
+      />
+      <div className={formStyles.rows}>
+        <FormRow icon={<CalendarGridIcon />} label={t("activities.formDate")}>
           <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
-        </label>
-        <label>
-          {t("activities.formStartTime")}
+        </FormRow>
+        <FormRow icon={<ClockIcon />} label={t("activities.formStartTime")}>
           <input type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
-        </label>
-        <label>
-          {t("activities.formDuration")}
+        </FormRow>
+        <FormRow icon={<ClockIcon />} label={t("activities.formDuration")}>
+          <select value={durationMin} onChange={(event) => setDurationMin(Number(event.target.value))}>
+            {durationOptions.map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {formatDuration(minutes)}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow icon={<PinIcon />} label={t("activities.formLocation")}>
           <input
-            type="number"
-            min={1}
-            value={durationMin}
-            onChange={(event) => setDurationMin(Number(event.target.value))}
-            required
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            placeholder={t("common.none")}
           />
-        </label>
-        <label>
-          {t("activities.formLocation")}
-          <input value={location} onChange={(event) => setLocation(event.target.value)} />
-        </label>
-        <label>
-          {t("activities.formOwner")}
+        </FormRow>
+        <FormRow icon={<PersonIcon />} label={t("activities.formOwner")}>
           <select value={ownerId} onChange={(event) => setOwnerId(event.target.value)}>
             {activeUsers.map((activeUser) => (
               <option key={activeUser.discord_user_id} value={activeUser.discord_user_id}>
@@ -174,33 +194,33 @@ export function ActivityForm({
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          {t("activities.formDescription")}
-          <textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-        </label>
-        <label>
-          {t("activities.formTarget")}
-          <textarea value={target} onChange={(event) => setTarget(event.target.value)} />
-        </label>
-        <label>
-          {t("activities.formTasks")}
-          <textarea value={tasks} onChange={(event) => setTasks(event.target.value)} />
-        </label>
-        <label>
-          {t("activities.formNote")}
-          <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-        </label>
+        </FormRow>
+        <details className={formStyles.fold}>
+          <summary className={formStyles.foldSummary}>{t("activities.detailsToggle")}</summary>
+          <div className={formStyles.foldBody}>
+            <label>
+              {t("activities.formDescription")}
+              <textarea value={description} onChange={(event) => setDescription(event.target.value)} />
+            </label>
+            <label>
+              {t("activities.formTarget")}
+              <textarea value={target} onChange={(event) => setTarget(event.target.value)} />
+            </label>
+            <label>
+              {t("activities.formTasks")}
+              <textarea value={tasks} onChange={(event) => setTasks(event.target.value)} />
+            </label>
+            <label>
+              {t("activities.formNote")}
+              <textarea value={note} onChange={(event) => setNote(event.target.value)} />
+            </label>
+          </div>
+        </details>
       </div>
 
-      <div className={styles.footer}>
-        <Button type="button" variant="secondary" onClick={onDone}>
-          {t("activities.cancelButton")}
-        </Button>
-        <Button type="submit" variant="cta" disabled={pending}>
-          {t("activities.saveButton")}
-        </Button>
-      </div>
+      <Button type="submit" variant="cta" className={formStyles.save} disabled={pending}>
+        {t("activities.saveButton")}
+      </Button>
       {error && (
         <p role="alert" className={styles.error}>
           {t(`errors.${error.code}`)}

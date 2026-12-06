@@ -120,3 +120,43 @@ export function HomeIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+const lineProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+/** 時計アイコン(フォームの時間・長さ)。 */
+export function ClockIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...lineProps} {...props}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l3 2" />
+    </svg>
+  );
+}
+
+/** 場所ピンのアイコン(フォームの場所)。 */
+export function PinIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...lineProps} {...props}>
+      <path d="M12 21s6-5.5 6-10a6 6 0 10-12 0c0 4.5 6 10 6 10z" />
+      <circle cx="12" cy="11" r="2" />
+    </svg>
+  );
+}
+
+/** ベルのアイコン(フォームの通知)。 */
+export function BellIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...lineProps} {...props}>
+      <path d="M6 17V11a6 6 0 1112 0v6l1.5 2h-15z" />
+      <path d="M10 21h4" />
+    </svg>
+  );
+}
