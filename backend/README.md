@@ -26,6 +26,7 @@ cp .env.example .env
 |---|---|
 | `SPREADSHEET_ID` | 対象スプレッドシートの ID(URL の `/d/` と `/edit` の間) |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | サービスアカウントの秘密鍵 JSON ファイルへのパス。**コミットしないこと**(`.gitignore` で `secrets/` を除外済み) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | サービスアカウントの秘密鍵 JSON の**中身**(全体を1つの文字列で)。Vercel のようにファイルを置けない環境ではこちらを使う。`GOOGLE_SERVICE_ACCOUNT_FILE` と、どちらか一方があればよい。両方あるときは JSON を優先する |
 
 サービスアカウントを作成したら、対象スプレッドシートをそのサービスアカウントのメールアドレス(`xxx@xxx.iam.gserviceaccount.com`)に編集者として共有すること。
 
