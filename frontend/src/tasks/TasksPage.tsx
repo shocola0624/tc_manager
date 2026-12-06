@@ -3,7 +3,8 @@ import { useDeleteTask, useTasks, useUpdateTask } from "../api/hooks";
 import type { Task, TaskStatus } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
-import { DetailHeader } from "../components/DetailHeader";
+import { PageHeader } from "../components/PageHeader";
+import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
@@ -60,32 +61,26 @@ export function TasksPage() {
 
   return (
     <>
-      <DetailHeader label={t("tasks.title")} fallbackTo="/" />
       <main>
+        <PageHeader
+          title={t("nav.tasks")}
+          action={
+            <Button variant="cta" onClick={() => setModal({ mode: "create" })}>
+              {t("tasks.addButton")}
+            </Button>
+          }
+        />
         {tasksQuery.data && <InvalidRowsWarning invalidRows={tasksQuery.data.invalid_rows} />}
 
-        <nav className={styles.tabs}>
-          <button
-            type="button"
-            className={`${styles.tab} ${tab === "open" ? styles.tabActive : ""}`}
-            onClick={() => setTab("open")}
-          >
-            {t("tasks.tabOpen")}
-          </button>
-          <button
-            type="button"
-            className={`${styles.tab} ${tab === "done" ? styles.tabActive : ""}`}
-            onClick={() => setTab("done")}
-          >
-            {t("tasks.tabDone")}
-          </button>
-        </nav>
-
-        <div className={styles.createSection}>
-          <Button variant="cta" onClick={() => setModal({ mode: "create" })}>
-            {t("tasks.addButton")}
-          </Button>
-        </div>
+        <Segmented
+          ariaLabel={t("nav.tasks")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "open", label: t("tasks.tabOpen") },
+            { value: "done", label: t("tasks.tabDone") },
+          ]}
+        />
 
         {visibleTasks.length === 0 ? (
           <p className={styles.empty}>{t("tasks.emptyList")}</p>
@@ -97,51 +92,48 @@ export function TasksPage() {
               );
               const overdue = isTaskOverdue(task);
               return (
-                <li
-                  key={task.task_id}
-                  className={`${styles.row} ${overdue ? styles.row_overdue : styles[`row_${task.status}`]}`}
-                >
-                  <div className={styles.rowHeader}>
-                    <div className={styles.rowHeaderLeft}>
-                      <div className={`${styles.dateTime} ${overdue ? styles.dateTimeOverdue : ""}`}>
-                        {formatDateTime(task.due_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
-                        {formatDateTime(task.due_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-                      </div>
-                      <span className={styles.visibilityBadge}>{t(`roles.${task.visibility}`)}</span>
+                <li key={task.task_id} className={styles.row}>
+                  <span
+                    className={`${styles.circle} ${overdue ? styles.circleOverdue : styles[`circle_${task.status}`]}`}
+                    aria-hidden="true"
+                  />
+                  <div className={styles.main}>
+                    <div className={styles.titleRow}>
+                      <span className={styles.title}>{task.title}</span>
+                      <button type="button" className={styles.editButton} onClick={() => setModal({ mode: "edit", task })}>
+                        {t("tasks.editButton")}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className={styles.editButton}
-                      onClick={() => setModal({ mode: "edit", task })}
-                    >
-                      {t("tasks.editButton")}
-                    </button>
-                  </div>
-                  <div className={styles.title}>{task.title}</div>
-                  {task.description && <div className={styles.description}>{task.description}</div>}
-                  <div className={styles.assignees}>
-                    {t("tasks.formAssignees")}: {assigneeNames.length > 0 ? assigneeNames.join("、") : t("tasks.assigneesEmpty")}
-                  </div>
-                  <div className={styles.statusRow}>
-                    {/* 現在のステータスの位置を固定し、押すたびにボタンの並びが変わらないようにする
-                        (STATUS_OPTIONS の順序を常に維持し、現在値だけ見た目をバッジに変える)。 */}
-                    {STATUS_OPTIONS.map((status) =>
-                      status === task.status ? (
-                        <span key={status} className={`${styles.statusBadge} ${styles[`statusBadge_${status}`]}`}>
-                          {t(`tasks.status.${status}`)}
-                        </span>
-                      ) : (
-                        <button
-                          key={status}
-                          type="button"
-                          className={`${styles.statusButton} ${styles[`statusButton_${status}`]}`}
-                          disabled={updateTask.isPending}
-                          onClick={() => updateTask.mutate({ taskId: task.task_id, payload: { status } })}
-                        >
-                          {t(`tasks.statusAction.${status}`)}
-                        </button>
-                      ),
-                    )}
+                    <div className={`${styles.meta} ${overdue ? styles.metaOverdue : ""}`}>
+                      {overdue ? `${t("home.taskOverdue")} ` : ""}
+                      {formatDateTime(task.due_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
+                      {formatDateTime(task.due_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                      {" ・ "}
+                      {assigneeNames.length > 0 ? assigneeNames.join("、") : t("tasks.assigneesEmpty")}
+                      {task.visibility !== "member" ? ` ・ ${t(`roles.${task.visibility}`)}` : ""}
+                    </div>
+                    {task.description && <div className={styles.description}>{task.description}</div>}
+                    <div className={styles.statusRow}>
+                      {/* 現在のステータスの位置を固定し、押すたびにボタンの並びが変わらないようにする
+                          (STATUS_OPTIONS の順序を常に維持し、現在値だけ塗りに変える)。 */}
+                      {STATUS_OPTIONS.map((status) =>
+                        status === task.status ? (
+                          <span key={status} className={`${styles.statusBadge} ${styles[`statusBadge_${status}`]}`}>
+                            {t(`tasks.status.${status}`)}
+                          </span>
+                        ) : (
+                          <button
+                            key={status}
+                            type="button"
+                            className={styles.statusButton}
+                            disabled={updateTask.isPending}
+                            onClick={() => updateTask.mutate({ taskId: task.task_id, payload: { status } })}
+                          >
+                            {t(`tasks.statusAction.${status}`)}
+                          </button>
+                        ),
+                      )}
+                    </div>
                   </div>
                 </li>
               );

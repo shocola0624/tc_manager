@@ -6,7 +6,7 @@ interface DetailHeaderProps {
   fallbackTo: string;
 }
 
-/** 戻る矢印＋ラベルのヘッダー(プッシュ画面用、screen-reference.dc.html 画面2/3)。 */
+/** 「‹ 戻る先の名前」の戻るリンク(活動詳細・器具の選択などのプッシュ画面用)。 */
 export function DetailHeader({ label, fallbackTo }: DetailHeaderProps) {
   const navigate = useNavigate();
 
@@ -20,10 +20,10 @@ export function DetailHeader({ label, fallbackTo }: DetailHeaderProps) {
 
   return (
     <header className={styles.header}>
-      <button type="button" className={styles.back} onClick={handleBack} aria-label={label}>
-        ←
+      <button type="button" className={styles.back} onClick={handleBack}>
+        <span className={styles.chevron} aria-hidden="true">‹</span>
+        {label}
       </button>
-      <span className={styles.label}>{label}</span>
     </header>
   );
 }

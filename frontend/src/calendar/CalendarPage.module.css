@@ -1,37 +1,28 @@
-.toolbar {
+.page {
+  max-width: 1100px;
+}
+
+.nav {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-5);
-  margin-bottom: var(--space-5);
+  gap: var(--space-1);
 }
 
 .navButton {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-button);
+  border-radius: 22px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 26px;
+  line-height: 1;
   cursor: pointer;
-}
-
-.navButton:hover {
-  background: var(--bg);
-}
-
-.monthLabel {
-  font-weight: 700;
-  font-size: 16px;
-  min-width: 9em;
-  text-align: center;
+  padding: 0;
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--space-5);
   margin-bottom: var(--space-5);
 }
@@ -40,13 +31,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   flex: none;
 }
@@ -56,7 +47,8 @@
 }
 
 .dot_task {
-  background: var(--cta);
+  background: var(--surface);
+  border: 2px solid var(--warn);
 }
 
 .dot_task_done {
@@ -71,7 +63,7 @@
 
 .weekdayCell {
   text-align: center;
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--muted);
   padding-bottom: var(--space-2);
@@ -98,7 +90,7 @@
    その日の列だけ 1fr より広がってしまう(曜日ごとに幅がバラバラに見えた原因)。 */
 .dayCell {
   background: var(--surface);
-  height: 104px;
+  height: 96px;
   min-width: 0;
   padding: var(--space-2);
   display: flex;
@@ -118,11 +110,14 @@
   background: var(--accent-bg);
 }
 
+.dayCellToday .dayNumber {
+  color: var(--accent);
+}
+
 .dayNumber {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 11px;
-  color: var(--muted);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
 }
 
 .eventList {
@@ -138,16 +133,18 @@
 }
 
 .eventPill {
+  min-height: 0;
+  min-width: 0;
   display: block;
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   border: none;
-  border-radius: 3px;
-  padding: 1px 4px;
+  border-radius: 6px;
+  padding: 2px 6px;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
   text-decoration: none;
@@ -175,12 +172,12 @@ button.eventPill {
 
 .eventPopoverTitle {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 15px;
   margin-bottom: var(--space-2);
 }
 
 .eventPopoverDescription {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--ink);
   line-height: 1.5;
   margin: 0 0 var(--space-2);
@@ -188,19 +185,20 @@ button.eventPill {
 }
 
 .eventPopoverAssignees {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--muted);
   margin: 0;
 }
 
 .eventPill_activity {
-  background: var(--accent-bg);
-  color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
 .eventPill_task {
-  background: var(--cta-bg);
-  color: var(--cta);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+  color: var(--warn);
 }
 
 .eventPill_task_done {
@@ -210,6 +208,44 @@ button.eventPill {
 }
 
 .overflow {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--muted);
+}
+
+/* 狭い画面は題名の帯ではなく点で示す(題名は活動日一覧・タスク一覧で読む) */
+@media (max-width: 639px) {
+  .dayCell {
+    height: 56px;
+    align-items: center;
+    padding: 4px 2px;
+  }
+
+  .eventList {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .eventPill {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+
+  .eventPill_task {
+    box-shadow: inset 0 0 0 2px var(--warn);
+  }
+
+  .overflow {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dayCell {
+    height: 116px;
+  }
 }
