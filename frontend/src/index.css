@@ -4,6 +4,8 @@
   font-family: var(--font-sans);
   line-height: 1.5;
   color-scheme: light;
+  /* 縦スクロールバーが出入りしても、画面の幅が変わらないようにする(長い画面だけ背景が左右にずれて見えた) */
+  scrollbar-gutter: stable;
 }
 
 * {
