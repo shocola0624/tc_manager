@@ -1,14 +1,13 @@
 import { Link } from "react-router-dom";
-import type { Task } from "../api/types";
 import { TasksIcon } from "../components/icons";
 import { useI18n } from "../i18n/useI18n";
-import { isTaskOverdue } from "../tasks/overdue";
+import { isTaskOverdue, type DatedTask } from "../tasks/overdue";
 import styles from "./MyTasks.module.css";
 
 const MAX_HOME_TASKS = 3;
 
 /** 自分が担当の未完了タスク。期限が近い順に最大3件、残りは「他N件」。丸は飾り(完了操作はタスク画面)。 */
-export function MyTasks({ tasks }: { tasks: Task[] }) {
+export function MyTasks({ tasks }: { tasks: DatedTask[] }) {
   const { t, formatDateTime } = useI18n();
   const now = new Date();
   return (

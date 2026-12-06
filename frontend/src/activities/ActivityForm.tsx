@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useCreateActivity, useUpdateActivity } from "../api/hooks";
+import { useCreateActivity, useCreateTask, useTaskPresets, useUpdateActivity } from "../api/hooks";
 import type { Activity } from "../api/types";
 import { Button } from "../components/Button";
 import { useI18n } from "../i18n/useI18n";
 import type { User } from "../api/types";
-import { combineDateAndTimeToJstIso, splitJstIso } from "./dateTime";
+import { combineDateAndTimeToJstIso, shiftDate, splitJstIso } from "./dateTime";
 import { FormRow } from "../components/FormRow";
 import formStyles from "../components/FormFields.module.css";
 import { CalendarGridIcon, ClockIcon, PersonIcon, PinIcon } from "../components/icons";
@@ -78,6 +78,10 @@ export function ActivityForm({
   const { t } = useI18n();
   const createActivity = useCreateActivity();
   const updateActivity = useUpdateActivity();
+  const createTask = useCreateTask();
+  const taskPresets = (useTaskPresets().data?.data ?? []).filter((preset) => preset.is_active);
+  // 「定番のタスクを入れる」。新規作成のときだけ、既定でオン。
+  const [includePresets, setIncludePresets] = useState(true);
 
   const initialSplit = activity ? splitJstIso(activity.starts_at) : { date: "", time: "" };
   const [draft] = useState<ActivityDraft | null>(() =>
@@ -142,7 +146,26 @@ export function ActivityForm({
 
     if (mode === "create") {
       createActivity.mutate(payload, {
-        onSuccess: () => {
+        onSuccess: async (created) => {
+          if (includePresets) {
+            // 定番のタスクを、この活動日に紐づけてまとめて作る。1件の失敗で残りを止めない。
+            await Promise.allSettled(
+              taskPresets.map((preset) =>
+                createTask.mutateAsync({
+                  title: preset.title,
+                  description: "",
+                  due_at:
+                    preset.due_offset_days === null
+                      ? null
+                      : combineDateAndTimeToJstIso(shiftDate(date, preset.due_offset_days), preset.due_time || "12:00"),
+                  visibility: "member",
+                  related_activity_id: created.activity_id,
+                  reminder_offsets: "",
+                  assignees: preset.assignee_id ? [{ member_id: preset.assignee_id, label: null }] : [],
+                }),
+              ),
+            );
+          }
           clearDraft(currentUserId);
           onDone();
         },
@@ -195,6 +218,12 @@ export function ActivityForm({
             ))}
           </select>
         </FormRow>
+        {mode === "create" && taskPresets.length > 0 && (
+          <label className={formStyles.switchRow}>
+            <span>{t("taskPresets.includeSwitch")}</span>
+            <input type="checkbox" checked={includePresets} onChange={(event) => setIncludePresets(event.target.checked)} />
+          </label>
+        )}
         <details className={formStyles.fold}>
           <summary className={formStyles.foldSummary}>{t("activities.detailsToggle")}</summary>
           <div className={formStyles.foldBody}>

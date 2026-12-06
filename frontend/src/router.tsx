@@ -10,6 +10,7 @@ import { ActivityFormPage } from "./activities/ActivityFormPage";
 import { TaskFormPage } from "./tasks/TaskFormPage";
 import { ShoppingAddPage } from "./shopping/ShoppingAddPage";
 import { ShoppingPresetFormPage } from "./shopping/ShoppingPresetFormPage";
+import { TaskPresetFormPage } from "./shopping/TaskPresetFormPage";
 import { ShoppingPresetsPage } from "./shopping/ShoppingPresetsPage";
 import { ItemEditPage } from "./items/ItemEditPage";
 import { ItemAddPage } from "./items/ItemAddPage";
@@ -86,6 +87,8 @@ export function AppRouter() {
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="activities/:activityId/shopping/add" element={<ShoppingAddPage />} />
         <Route path="presets" element={<ShoppingPresetsPage />} />
+        <Route path="presets/tasks/new" element={<TaskPresetFormPage />} />
+        <Route path="presets/tasks/:presetId/edit" element={<TaskPresetFormPage />} />
         <Route path="presets/new" element={<ShoppingPresetFormPage />} />
         <Route path="presets/:presetId/edit" element={<ShoppingPresetFormPage />} />
         <Route path="activities/new" element={<ActivityFormPage />} />

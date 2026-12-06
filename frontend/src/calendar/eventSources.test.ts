@@ -1,3 +1,4 @@
+import type { DatedTask } from "../tasks/overdue";
 import { describe, expect, it } from "vitest";
 import type { Activity, Task } from "../api/types";
 import { activityToEvent, taskToEvent } from "./eventSources";
@@ -53,15 +54,15 @@ describe("activityToEvent", () => {
 
 describe("taskToEvent", () => {
   it("uses due_at as starts_at and has no ends_at", () => {
-    const event = taskToEvent(task());
+    const event = taskToEvent(task() as DatedTask);
     expect(event.source).toBe("task");
     expect(event.starts_at).toBe("2026-10-20T18:00:00+09:00");
     expect(event.ends_at).toBeUndefined();
   });
 
   it("marks done tasks with a distinct kind for muted display", () => {
-    expect(taskToEvent(task({ status: "todo" })).kind).toBe("task");
-    expect(taskToEvent(task({ status: "doing" })).kind).toBe("task");
-    expect(taskToEvent(task({ status: "done" })).kind).toBe("task_done");
+    expect(taskToEvent(task({ status: "todo" }) as DatedTask).kind).toBe("task");
+    expect(taskToEvent(task({ status: "doing" }) as DatedTask).kind).toBe("task");
+    expect(taskToEvent(task({ status: "done" }) as DatedTask).kind).toBe("task_done");
   });
 });

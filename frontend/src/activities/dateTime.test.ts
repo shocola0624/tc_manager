@@ -3,6 +3,7 @@ import {
   combineDateAndTimeToJstIso,
   computeEndTimeIso,
   isUpcoming,
+  shiftDate,
   splitJstIso,
 } from "./dateTime";
 
@@ -47,5 +48,14 @@ describe("isUpcoming", () => {
   it("is false once the activity has ended", () => {
     const now = new Date("2026-09-10T15:30:00+09:00"); // 終了後
     expect(isUpcoming("2026-09-10T14:00:00+09:00", 60, now)).toBe(false);
+  });
+});
+
+describe("shiftDate", () => {
+  it("日付を前後にずらす(月またぎ・年またぎ)", () => {
+    expect(shiftDate("2026-12-09", -1)).toBe("2026-12-08");
+    expect(shiftDate("2026-12-01", -1)).toBe("2026-11-30");
+    expect(shiftDate("2027-01-02", -3)).toBe("2026-12-30");
+    expect(shiftDate("2026-12-09", 0)).toBe("2026-12-09");
   });
 });

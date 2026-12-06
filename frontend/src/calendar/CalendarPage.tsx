@@ -5,6 +5,7 @@ import type { Task } from "../api/types";
 import { PageHeader } from "../components/PageHeader";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
+import { hasDeadline } from "../tasks/overdue";
 import { activityToEvent, taskToEvent } from "./eventSources";
 import { addMonths, dateKey, getMonthGrid, jstDateKeyFromIso, type MonthCursor } from "./monthGrid";
 import type { CalendarEvent } from "./types";
@@ -88,7 +89,7 @@ export function CalendarPage() {
   const [cursor, setCursor] = useState<MonthCursor>(thisMonthCursor);
 
   const activeTasks = useMemo(
-    () => (tasksQuery.data?.data ?? []).filter((task) => task.is_active),
+    () => (tasksQuery.data?.data ?? []).filter(hasDeadline).filter((task) => task.is_active),
     [tasksQuery.data],
   );
   const tasksById = useMemo(() => new Map(activeTasks.map((task) => [task.task_id, task])), [activeTasks]);

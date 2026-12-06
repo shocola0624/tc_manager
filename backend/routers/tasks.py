@@ -154,7 +154,7 @@ async def create_task(
         "task_id": task.task_id,
         "title": task.title,
         "description": task.description,
-        "due_at": task.due_at.isoformat(),
+        "due_at": task.due_at.isoformat() if task.due_at else "",
         "status": task.status.value,
         "visibility": task.visibility.value,
         "related_activity_id": task.related_activity_id or "",
@@ -207,10 +207,12 @@ async def update_task(
         _check_assignees_allowed(users_repo, payload.assignees, new_visibility)
 
     updated = task.model_copy(update={**updates, "updated_at": datetime.now(JST)})
+    if updated.due_at is None and not updated.related_activity_id:
+        raise AppError(422, "task_deadline_required", "a task without a deadline needs a related activity")
     record = {
         "title": updated.title,
         "description": updated.description,
-        "due_at": updated.due_at.isoformat(),
+        "due_at": updated.due_at.isoformat() if updated.due_at else "",
         "status": updated.status.value,
         "visibility": updated.visibility.value,
         "related_activity_id": updated.related_activity_id or "",

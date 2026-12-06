@@ -6,6 +6,7 @@ import {
   attendanceApi,
   budgetItemsApi,
   shoppingPresetsApi,
+  taskPresetsApi,
   itemsApi,
   tasksApi,
   usersApi,
@@ -24,6 +25,8 @@ import type {
   BudgetItemUpdateRequest,
   ShoppingPreset,
   ShoppingPresetRequest,
+  TaskPreset,
+  TaskPresetRequest,
   Item,
   ItemBulkCreateRequest,
   ItemCreateRequest,
@@ -297,6 +300,31 @@ export function useDeleteTask() {
     mutationFn: (taskId) => tasksApi.remove(taskId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
+  });
+}
+
+export function useTaskPresets() {
+  return useQuery({ queryKey: ["taskPresets"], queryFn: taskPresetsApi.list });
+}
+
+export function useSaveTaskPreset() {
+  const queryClient = useQueryClient();
+  return useMutation<TaskPreset, ApiError, { presetId?: string; payload: TaskPresetRequest }>({
+    mutationFn: ({ presetId, payload }) =>
+      presetId ? taskPresetsApi.update(presetId, payload) : taskPresetsApi.create(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["taskPresets"] });
+    },
+  });
+}
+
+export function useDeleteTaskPreset() {
+  const queryClient = useQueryClient();
+  return useMutation<TaskPreset, ApiError, string>({
+    mutationFn: (presetId) => taskPresetsApi.remove(presetId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["taskPresets"] });
     },
   });
 }

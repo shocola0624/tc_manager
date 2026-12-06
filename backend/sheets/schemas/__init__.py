@@ -13,6 +13,7 @@ from .common import (
 )
 from .items import Item
 from .shopping_presets import ShoppingPreset
+from .task_presets import TaskPreset
 from .tasks import Task, TaskAssignee
 from .users import User
 
@@ -22,6 +23,7 @@ __all__ = [
     "Attendance",
     "BudgetItem",
     "ShoppingPreset",
+    "TaskPreset",
     "CIRCLE_OWNER_ID",
     "AssignmentAction",
     "AttendanceStatus",
