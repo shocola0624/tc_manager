@@ -162,6 +162,25 @@ export interface ShoppingPreset {
   is_active: boolean;
 }
 
+// sheets/schemas/task_presets.py の TaskPreset に対応。due_offset_days が null なら期限なし。
+export interface TaskPreset {
+  preset_id: string;
+  title: string;
+  /** 活動日の何日前/後か(-1 = 前日、0 = 当日)。null は期限なし。 */
+  due_offset_days: number | null;
+  /** 期限があるときの時刻 HH:MM(空欄は 12:00)。 */
+  due_time: string;
+  assignee_id: string;
+  is_active: boolean;
+}
+
+export interface TaskPresetRequest {
+  title: string;
+  due_offset_days: number | null;
+  due_time: string;
+  assignee_id: string;
+}
+
 export interface ShoppingPresetRequest {
   label: string;
   unit_price_jpy: number;
@@ -239,7 +258,8 @@ export interface Task {
   task_id: string;
   title: string;
   description: string;
-  due_at: string;
+  /** null は期限なし(関連する活動日の詳細にだけ表示するタスク)。 */
+  due_at: string | null;
   status: TaskStatus;
   visibility: Role;
   related_activity_id: string | null;
@@ -256,7 +276,7 @@ export interface Task {
 export interface TaskCreateRequest {
   title: string;
   description: string;
-  due_at: string;
+  due_at: string | null;
   visibility: Role;
   related_activity_id: string | null;
   reminder_offsets: string;
@@ -267,7 +287,7 @@ export interface TaskCreateRequest {
 export interface TaskUpdateRequest {
   title?: string;
   description?: string;
-  due_at?: string;
+  due_at?: string | null;
   status?: TaskStatus;
   visibility?: Role;
   related_activity_id?: string | null;

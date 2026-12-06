@@ -1,6 +1,6 @@
 import { isUpcoming } from "../activities/dateTime";
 import type { Activity, Attendance, AttendanceStatus, Task } from "../api/types";
-import { isTaskOverdue } from "../tasks/overdue";
+import { hasDeadline, isTaskOverdue, type DatedTask } from "../tasks/overdue";
 import { getMonthGrid, jstDateKeyFromIso, type MonthCursor } from "../calendar/monthGrid";
 
 /** 月カレンダーに並べる日。月をまたぐ最終週が丸ごと翌月なら、その週は省く(5週で足りる月を6週にしない)。 */
@@ -47,8 +47,9 @@ export function countUnanswered(upcoming: Activity[], map: Map<string, Attendanc
 }
 
 /** 自分が担当の未完了タスク(期限が近い順)。ホームの一覧とナビのバッジが同じ数え方になるよう、ここに一本化する。 */
-export function myOpenTasks(tasks: Task[], userId: string): Task[] {
+export function myOpenTasks(tasks: Task[], userId: string): DatedTask[] {
   return tasks
+    .filter(hasDeadline)
     .filter(
       (task) =>
         task.is_active &&

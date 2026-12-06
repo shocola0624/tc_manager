@@ -91,7 +91,7 @@ export function TaskForm({
   const activitiesQuery = useActivities();
   const tasksQuery = useTasks();
 
-  const initialSplit = task ? splitJstIso(task.due_at) : { date: "", time: "" };
+  const initialSplit = task?.due_at ? splitJstIso(task.due_at) : { date: "", time: "" };
   const [draft] = useState<TaskDraft | null>(() =>
     mode === "create" ? loadDraft(currentUser.discord_user_id) : null,
   );
@@ -104,6 +104,8 @@ export function TaskForm({
   const [relatedActivityId, setRelatedActivityId] = useState(
     task?.related_activity_id ?? initialRelatedActivityId ?? draft?.relatedActivityId ?? "",
   );
+  // 期限なし(鍵を借りる等の些細なタスク)。関連する活動日が必須で、活動詳細にだけ表示される。
+  const [noDeadline, setNoDeadline] = useState(task ? task.due_at === null : false);
   const [reminderOffsets, setReminderOffsets] = useState(task?.reminder_offsets ?? draft?.reminderOffsets ?? "");
   const [assignees, setAssignees] = useState<TaskAssignee[]>(task?.assignees ?? draft?.assignees ?? []);
 
@@ -165,10 +167,10 @@ export function TaskForm({
     const payload = {
       title,
       description,
-      due_at: combineDateAndTimeToJstIso(date, time),
+      due_at: noDeadline ? null : combineDateAndTimeToJstIso(date, time),
       visibility,
       related_activity_id: relatedActivityId || null,
-      reminder_offsets: reminderOffsets,
+      reminder_offsets: noDeadline ? "" : reminderOffsets,
       assignees,
     };
 
@@ -198,14 +200,24 @@ export function TaskForm({
         minLength={1}
       />
       <div className={formStyles.rows}>
-        <FormRow icon={<CalendarGridIcon />} label={t("tasks.formDueDate")}>
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
-        </FormRow>
-        <FormRow icon={<ClockIcon />} label={t("tasks.formDueTime")}>
-          <input type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
-        </FormRow>
+        {!noDeadline && (
+          <>
+            <FormRow icon={<CalendarGridIcon />} label={t("tasks.formDueDate")}>
+              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
+            </FormRow>
+            <FormRow icon={<ClockIcon />} label={t("tasks.formDueTime")}>
+              <input type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
+            </FormRow>
+          </>
+        )}
         <FormRow icon={<ActivitiesIcon />} label={t("tasks.formRelatedActivity")}>
-          <select value={relatedActivityId} onChange={(event) => setRelatedActivityId(event.target.value)}>
+          <select
+            value={relatedActivityId}
+            onChange={(event) => {
+              setRelatedActivityId(event.target.value);
+              if (event.target.value === "") setNoDeadline(false);
+            }}
+          >
             <option value="">{t("tasks.formRelatedActivityNone")}</option>
             {activeActivities.map((activity) => (
               <option key={activity.activity_id} value={activity.activity_id}>
@@ -214,6 +226,12 @@ export function TaskForm({
             ))}
           </select>
         </FormRow>
+        {relatedActivityId !== "" && (
+          <label className={styles.switchRow}>
+            <span>{t("tasks.noDeadline")}</span>
+            <input type="checkbox" checked={noDeadline} onChange={(event) => setNoDeadline(event.target.checked)} />
+          </label>
+        )}
         <div className={styles.stackedRow}>
           <span className={styles.stackedLabel}>
             <PersonIcon className={styles.stackedIcon} />
@@ -227,6 +245,7 @@ export function TaskForm({
             nameById={nameById}
           />
         </div>
+        {!noDeadline && (
         <div className={styles.stackedRow}>
           <span className={styles.stackedLabel}>
             <BellIcon className={styles.stackedIcon} />
@@ -234,6 +253,7 @@ export function TaskForm({
           </span>
           <ReminderOffsetsEditor value={reminderOffsets} onChange={setReminderOffsets} />
         </div>
+        )}
         <details className={formStyles.fold}>
           <summary className={formStyles.foldSummary}>{t("activities.detailsToggle")}</summary>
           <div className={formStyles.foldBody}>

@@ -9,7 +9,7 @@ import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
-import { isTaskOverdue } from "./overdue";
+import { hasDeadline, isTaskOverdue } from "./overdue";
 import styles from "./TasksPage.module.css";
 
 type Tab = "open" | "done";
@@ -29,7 +29,7 @@ export function TasksPage() {
   const [tab, setTab] = useState<Tab>("open");
 
   const activeTasks = useMemo(
-    () => (tasksQuery.data?.data ?? []).filter((task) => task.is_active),
+    () => (tasksQuery.data?.data ?? []).filter(hasDeadline).filter((task) => task.is_active),
     [tasksQuery.data],
   );
 

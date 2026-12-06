@@ -203,6 +203,7 @@
     "tallyUndecided": "未回答",
     "yourAttendance": "あなたの出欠",
     "detailsToggle": "詳細",
+    "assigneeMe": "あなた",
     "detailPeopleLabel": "出席者の内訳",
     "relatedTasksTitle": "タスク",
     "addRelatedTask": "タスクを追加",
@@ -300,6 +301,18 @@
     "presetDeleteConfirm": "この定番を削除しますか?",
     "budgetTotal": "予算 ¥{amount}"
   },
+  "taskPresets": {
+    "tabShopping": "買い物",
+    "tabTask": "タスク",
+    "titleField": "タスク名",
+    "dueField": "期限",
+    "timeField": "時刻",
+    "assigneeField": "担当",
+    "offsetNone": "期限なし",
+    "offsetSameDay": "当日",
+    "offsetBefore": "{count}日前",
+    "includeSwitch": "定番のタスクを入れる"
+  },
   "budgetItems": {
     "title": "予算",
     "total": "合計 ¥{amount}",
@@ -324,6 +337,7 @@
     "modalEditTitle": "タスクを編集",
     "formTitle": "タイトル",
     "formTitlePlaceholder": "例: 豆の発注",
+    "noDeadline": "期限なし(活動詳細にだけ表示)",
     "formDescription": "説明",
     "formDueDate": "期限日",
     "formDueTime": "期限時刻",

@@ -15,6 +15,8 @@ import type {
   BudgetItemUpdateRequest,
   ShoppingPreset,
   ShoppingPresetRequest,
+  TaskPreset,
+  TaskPresetRequest,
   CurrentUser,
   Item,
   ItemCandidate,
@@ -122,4 +124,13 @@ export const tasksApi = {
   update: (taskId: string, payload: TaskUpdateRequest) =>
     apiClient.patch<Task>(`/api/tasks/${encodeURIComponent(taskId)}`, payload),
   remove: (taskId: string) => apiClient.delete<Task>(`/api/tasks/${encodeURIComponent(taskId)}`),
+};
+
+export const taskPresetsApi = {
+  list: () => apiClient.get<ListResponse<TaskPreset>>("/api/task-presets"),
+  create: (payload: TaskPresetRequest) => apiClient.post<TaskPreset>("/api/task-presets", payload),
+  update: (presetId: string, payload: TaskPresetRequest) =>
+    apiClient.put<TaskPreset>(`/api/task-presets/${encodeURIComponent(presetId)}`, payload),
+  remove: (presetId: string) =>
+    apiClient.delete<TaskPreset>(`/api/task-presets/${encodeURIComponent(presetId)}`),
 };

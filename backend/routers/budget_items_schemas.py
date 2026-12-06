@@ -31,3 +31,11 @@ class ShoppingPresetRequest(BaseModel):
     label: str = Field(min_length=1)
     unit_price_jpy: int = Field(ge=0)
     default_quantity: int = Field(default=1, ge=1)
+
+
+class TaskPresetRequest(BaseModel):
+    title: str = Field(min_length=1)
+    # None は期限なし
+    due_offset_days: int | None = None
+    due_time: str = Field(default="", pattern=r"^(\d{2}:\d{2})?$")
+    assignee_id: str = ""

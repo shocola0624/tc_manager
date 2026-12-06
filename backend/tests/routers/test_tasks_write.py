@@ -433,3 +433,40 @@ def test_list_requires_authentication():
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "not_authenticated"
+
+
+# --- 期限なしのタスク(活動詳細にだけ出す) --------------------------------------
+
+
+def test_task_without_deadline_needs_a_related_activity(tasks_repo, assignees_repo, users_repo):
+    client = _build_client(tasks_repo, assignees_repo, users_repo, _user(role=Role.MEMBER))
+
+    response = client.post("/api/tasks", json=_create_payload(due_at=None, related_activity_id=None))
+
+    assert response.status_code == 422
+
+
+def test_task_without_deadline_is_stored_with_empty_due_at(tasks_repo, assignees_repo, users_repo):
+    client = _build_client(tasks_repo, assignees_repo, users_repo, _user(role=Role.MEMBER))
+
+    response = client.post(
+        "/api/tasks",
+        json=_create_payload(due_at=None, related_activity_id="activity_1", reminder_offsets=""),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["due_at"] is None
+    assert tasks_repo.read_all()[0]["due_at"] == ""
+    # 読み戻しても不正な行にならない
+    listed = client.get("/api/tasks").json()
+    assert listed["invalid_rows"] == []
+    assert listed["data"][0]["due_at"] is None
+
+
+def test_clearing_the_deadline_without_an_activity_is_rejected(tasks_repo, assignees_repo, users_repo):
+    client = _build_client(tasks_repo, assignees_repo, users_repo, _user(role=Role.MEMBER))
+    task_id = client.post("/api/tasks", json=_create_payload()).json()["task_id"]
+
+    response = client.patch(f"/api/tasks/{task_id}", json={"due_at": None})
+
+    assert response.status_code == 422

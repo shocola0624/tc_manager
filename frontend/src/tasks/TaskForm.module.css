@@ -59,6 +59,18 @@
   margin-top: var(--space-3);
 }
 
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .stackedRow {
   display: flex;
   flex-direction: column;

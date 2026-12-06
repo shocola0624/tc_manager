@@ -23,11 +23,18 @@ class TaskAssigneeInput(BaseModel):
 class TaskCreateRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = ""
-    due_at: datetime
+    # None は期限なし(関連する活動日が必須)
+    due_at: datetime | None = None
     visibility: Role
     related_activity_id: str | None = None
     reminder_offsets: str = ""
     assignees: list[TaskAssigneeInput] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _no_deadline_needs_activity(self) -> Self:
+        if self.due_at is None and not self.related_activity_id:
+            raise ValueError("期限なしのタスクには関連する活動日が必要")
+        return self
 
 
 class TaskUpdateRequest(BaseModel):

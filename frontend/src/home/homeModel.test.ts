@@ -113,3 +113,27 @@ describe("myOpenTasks / computeNavBadges", () => {
     expect(badges).toEqual({ unanswered: 1, openTasks: 2, hasOverdueTask: true });
   });
 });
+
+describe("期限なしのタスク", () => {
+  it("myOpenTasks と badges の数に含めない(活動詳細にだけ出す)", () => {
+    const base = {
+      description: "",
+      status: "todo" as const,
+      visibility: "member" as const,
+      related_activity_id: "a1",
+      reminder_offsets: "",
+      google_event_id: null,
+      is_active: true,
+      created_by: "u1",
+      created_at: "2026-12-01T00:00:00+09:00",
+      updated_at: "2026-12-01T00:00:00+09:00",
+      assignees: [{ member_id: "u1", label: null }],
+    };
+    const tasks = [
+      { ...base, task_id: "t1", title: "期限あり", due_at: "2026-12-10T12:00:00+09:00" },
+      { ...base, task_id: "t2", title: "鍵を借りる", due_at: null },
+    ];
+
+    expect(myOpenTasks(tasks, "u1").map((t) => t.task_id)).toEqual(["t1"]);
+  });
+});

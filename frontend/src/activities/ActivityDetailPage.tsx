@@ -9,6 +9,7 @@ import {
   useTasks,
   useConfirmActivity,
   useUpdateBudgetItem,
+  useUpdateTask,
   useCurrentAssignments,
   useDeleteActivity,
   useDeleteBudgetItem,
@@ -50,6 +51,7 @@ export function ActivityDetailPage() {
   const confirmActivity = useConfirmActivity();
   const deleteActivity = useDeleteActivity();
   const updateBudgetItem = useUpdateBudgetItem();
+  const updateTask = useUpdateTask();
   const deleteBudgetItem = useDeleteBudgetItem();
 
   const [isChangingAnswer, setIsChangingAnswer] = useState(false);
@@ -167,7 +169,8 @@ export function ActivityDetailPage() {
 
   const relatedTasks = (tasksQuery.data?.data ?? [])
     .filter((task) => task.is_active && task.related_activity_id === activity.activity_id)
-    .sort((a, b) => a.due_at.localeCompare(b.due_at));
+    // 期限のあるタスクを期限順に、期限なしのタスク(鍵を借りる等)をその後ろに並べる
+    .sort((a, b) => (a.due_at ?? "9999").localeCompare(b.due_at ?? "9999"));
   const now = new Date();
 
   return (
@@ -383,22 +386,50 @@ export function ActivityDetailPage() {
               <TasksIcon className={styles.bandIcon} />
               {t("activities.relatedTasksTitle")}
             </h2>
-            {relatedTasks.map((task) => (
-              <Link key={task.task_id} to="/tasks" className={styles.row}>
-                <span
-                  className={`${styles.circle} ${task.status === "done" ? styles.circleDone : ""}`}
-                  aria-hidden="true"
-                />
-                <div className={styles.rowMain}>
-                  <span className={`${styles.rowTitle} ${task.status === "done" ? styles.rowDone : ""}`}>{task.title}</span>
-                  <span className={`${styles.rowSub} ${isTaskOverdue(task, now) ? styles.rowSubWarn : ""}`}>
-                    {isTaskOverdue(task, now) ? `${t("home.taskOverdue")} ` : ""}
-                    {formatDateTime(task.due_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
-                    {formatDateTime(task.due_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-                  </span>
+            {relatedTasks.map((task) =>
+              task.due_at === null ? (
+                <div key={task.task_id} className={styles.row}>
+                  <button
+                    type="button"
+                    className={styles.shopCheck}
+                    aria-label={task.title}
+                    aria-pressed={task.status === "done"}
+                    disabled={updateTask.isPending}
+                    onClick={() =>
+                      updateTask.mutate({
+                        taskId: task.task_id,
+                        payload: { status: task.status === "done" ? "todo" : "done" },
+                      })
+                    }
+                  />
+                  <div className={styles.rowMain}>
+                    <span className={`${styles.rowTitle} ${task.status === "done" ? styles.rowDone : ""}`}>{task.title}</span>
+                  </div>
+                  {task.assignees[0]?.member_id && (
+                    <span className={styles.rowSub}>
+                      {task.assignees[0].member_id === user.discord_user_id
+                        ? t("activities.assigneeMe")
+                        : (nameById.get(task.assignees[0].member_id) ?? "")}
+                    </span>
+                  )}
                 </div>
-              </Link>
-            ))}
+              ) : (
+                <Link key={task.task_id} to="/tasks" className={styles.row}>
+                  <span
+                    className={`${styles.circle} ${task.status === "done" ? styles.circleDone : ""}`}
+                    aria-hidden="true"
+                  />
+                  <div className={styles.rowMain}>
+                    <span className={`${styles.rowTitle} ${task.status === "done" ? styles.rowDone : ""}`}>{task.title}</span>
+                    <span className={`${styles.rowSub} ${isTaskOverdue(task, now) ? styles.rowSubWarn : ""}`}>
+                      {isTaskOverdue(task, now) ? `${t("home.taskOverdue")} ` : ""}
+                      {formatDateTime(task.due_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
+                      {formatDateTime(task.due_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                    </span>
+                  </div>
+                </Link>
+              ),
+            )}
             <button type="button" className={styles.addRow} onClick={() => navigate(`/tasks/new?activity=${activity.activity_id}`)}>
               ＋ {t("activities.addRelatedTask")}
             </button>

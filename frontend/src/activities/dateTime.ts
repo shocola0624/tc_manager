@@ -42,3 +42,10 @@ export function isUpcoming(
   const end = new Date(computeEndTimeIso(startsAt, durationMinutes));
   return end.getTime() >= now.getTime();
 }
+
+/** "YYYY-MM-DD" を days 日ずらす(負は前)。タイムゾーンの影響を受けないよう UTC で計算する。 */
+export function shiftDate(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const shifted = new Date(Date.UTC(y, m - 1, d + days));
+  return shifted.toISOString().slice(0, 10);
+}
