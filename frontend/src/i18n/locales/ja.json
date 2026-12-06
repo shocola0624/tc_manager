@@ -106,6 +106,7 @@
     "homePlaceholder": "ようこそ。ここに今後の機能が追加されます。"
   },
   "nav": {
+    "label": "メインメニュー",
     "home": "ホーム",
     "items": "持ち物",
     "activities": "活動日",

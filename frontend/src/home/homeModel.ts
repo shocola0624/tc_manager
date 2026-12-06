@@ -1,5 +1,6 @@
 import { isUpcoming } from "../activities/dateTime";
-import type { Activity, Attendance, AttendanceStatus } from "../api/types";
+import type { Activity, Attendance, AttendanceStatus, Task } from "../api/types";
+import { isTaskOverdue } from "../tasks/overdue";
 import { getMonthGrid, jstDateKeyFromIso, type MonthCursor } from "../calendar/monthGrid";
 
 /** 月カレンダーに並べる日。月をまたぐ最終週が丸ごと翌月なら、その週は省く(5週で足りる月を6週にしない)。 */
@@ -43,4 +44,37 @@ export function statusOf(map: Map<string, AttendanceStatus>, activityId: string)
 
 export function countUnanswered(upcoming: Activity[], map: Map<string, AttendanceStatus>): number {
   return upcoming.filter((activity) => statusOf(map, activity.activity_id) === "undecided").length;
+}
+
+/** 自分が担当の未完了タスク(期限が近い順)。ホームの一覧とナビのバッジが同じ数え方になるよう、ここに一本化する。 */
+export function myOpenTasks(tasks: Task[], userId: string): Task[] {
+  return tasks
+    .filter(
+      (task) =>
+        task.is_active &&
+        task.status !== "done" &&
+        task.assignees.some((assignee) => assignee.member_id === userId),
+    )
+    .sort((a, b) => a.due_at.localeCompare(b.due_at));
+}
+
+export interface NavBadges {
+  unanswered: number;
+  openTasks: number;
+  hasOverdueTask: boolean;
+}
+
+export function computeNavBadges(
+  activities: Activity[],
+  attendance: Attendance[],
+  tasks: Task[],
+  userId: string,
+  now: Date,
+): NavBadges {
+  const mine = myOpenTasks(tasks, userId);
+  return {
+    unanswered: countUnanswered(upcomingActivities(activities, now), myStatusByActivity(attendance, userId)),
+    openTasks: mine.length,
+    hasOverdueTask: mine.some((task) => isTaskOverdue(task, now)),
+  };
 }
