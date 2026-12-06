@@ -198,17 +198,17 @@
   font-size: 16px;
 }
 
-/* 編集は行全体ではなく、この明示的なボタンでだけ開く */
+/* 編集は行全体ではなく、この明示的なボタンでだけ開く。普段は目立たせない(灰色・枠なし) */
 .editButton {
   flex: none;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
-  color: var(--accent);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
 }
 
