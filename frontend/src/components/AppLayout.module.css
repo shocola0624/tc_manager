@@ -1,0 +1,22 @@
+/* 写真は雰囲気だけの薄い背景。文字は写真の上に直接置かず、ほぼ不透明の膜の上に置く。 */
+.photo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgba(245, 247, 249, 0.96), rgba(245, 247, 249, 0.96)),
+    url("../assets/hand-drip.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* 下タブ(〜1023px)の高さ分、本文が隠れないように余白を取る */
+.content {
+  padding-bottom: 72px;
+}
+
+@media (min-width: 1024px) {
+  .content {
+    margin-left: 220px;
+    padding-bottom: 0;
+  }
+}

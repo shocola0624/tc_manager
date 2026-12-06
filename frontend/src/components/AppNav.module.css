@@ -10,6 +10,10 @@
   border-top: 1px solid var(--line);
 }
 
+.brand {
+  display: none;
+}
+
 .item {
   position: relative;
   flex: 1;
@@ -27,6 +31,10 @@
 
 .item[aria-current="page"] {
   color: var(--accent);
+}
+
+.item {
+  touch-action: manipulation;
 }
 
 .icon {
@@ -60,18 +68,37 @@
 /* 左レール(1024px〜)。ヘッダーの下に固定。 */
 @media (min-width: 1024px) {
   .nav {
-    position: sticky;
     top: 0;
-    bottom: auto;
-    left: auto;
     right: auto;
-    z-index: auto;
+    width: 220px;
     flex-direction: column;
     gap: 4px;
-    align-self: start;
     padding: var(--space-6) var(--space-4);
-    background: transparent;
     border-top: none;
+    border-right: 1px solid var(--line);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-4) var(--space-7);
+    text-decoration: none;
+  }
+
+  .brandIcon {
+    width: 30px;
+    height: 30px;
+    object-fit: cover;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+  }
+
+  .brandName {
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    color: var(--ink);
   }
 
   .item {

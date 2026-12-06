@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Activity, Attendance } from "../api/types";
-import { countUnanswered, groupActivitiesByDate, monthRows, myStatusByActivity, statusOf, upcomingActivities } from "./homeModel";
+import type { Activity, Attendance, Task } from "../api/types";
+import {
+  computeNavBadges,
+  countUnanswered,
+  groupActivitiesByDate,
+  monthRows,
+  myOpenTasks,
+  myStatusByActivity,
+  statusOf,
+  upcomingActivities,
+} from "./homeModel";
 
 function activity(id: string, startsAt: string, extra: Partial<Activity> = {}): Activity {
   return {
@@ -65,5 +74,42 @@ describe("upcomingActivities / 出欠", () => {
     expect(statusOf(map, "n")).toBe("attending");
     expect(statusOf(map, "w")).toBe("undecided");
     expect(countUnanswered(upcomingActivities(list, now), map)).toBe(1);
+  });
+});
+
+function task(id: string, dueAt: string, extra: Partial<Task> = {}): Task {
+  return {
+    task_id: id,
+    title: id,
+    description: "",
+    due_at: dueAt,
+    status: "todo",
+    visibility: "member",
+    related_activity_id: null,
+    reminder_offsets: "",
+    google_event_id: null,
+    is_active: true,
+    created_by: "me",
+    created_at: "",
+    updated_at: "",
+    assignees: [{ member_id: "me", label: null }],
+    ...extra,
+  };
+}
+
+describe("myOpenTasks / computeNavBadges", () => {
+  const now = new Date("2026-12-06T12:00:00+09:00");
+  const tasks = [
+    task("late", "2026-12-05T12:00:00+09:00"),
+    task("soon", "2026-12-08T12:00:00+09:00"),
+    task("done", "2026-12-07T12:00:00+09:00", { status: "done" }),
+    task("other", "2026-12-07T12:00:00+09:00", { assignees: [{ member_id: "you", label: null }] }),
+  ];
+  it("自分の未完了だけを期限順に返す", () => {
+    expect(myOpenTasks(tasks, "me").map((t) => t.task_id)).toEqual(["late", "soon"]);
+  });
+  it("バッジは未回答の活動数・未完了タスク数・期限切れの有無", () => {
+    const badges = computeNavBadges([activity("n", "2026-12-09T18:00:00+09:00")], [], tasks, "me", now);
+    expect(badges).toEqual({ unanswered: 1, openTasks: 2, hasOverdueTask: true });
   });
 });

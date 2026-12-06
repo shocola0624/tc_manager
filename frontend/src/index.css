@@ -30,6 +30,18 @@ textarea {
   font-size: 13px;
 }
 
+/* 連打・素早い再タップでブラウザが拡大(ダブルタップズーム)しないようにする。
+   2本指の拡大(ピンチ)は残す(視力の弱い人が使うため。user-scalable=no は使わない)。 */
+button,
+a,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+}
+
 /* デザイン未規定の画面(フォーム・持ち物一覧など)向けの汎用ベーススタイル。
    components/Button.tsx を使う箇所はクラスの詳細度で上書きされる。 */
 button {
