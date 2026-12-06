@@ -1,0 +1,100 @@
+/* 下タブ(〜1023px)。本文が隠れないよう、ページ側で下余白を取る。 */
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.item {
+  position: relative;
+  flex: 1;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.item[aria-current="page"] {
+  color: var(--accent);
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+}
+
+.label {
+  line-height: 1.2;
+}
+
+.badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.badgeStrong {
+  background: var(--warn);
+  color: #fff;
+}
+
+/* 左レール(1024px〜)。ヘッダーの下に固定。 */
+@media (min-width: 1024px) {
+  .nav {
+    position: sticky;
+    top: 0;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    z-index: auto;
+    flex-direction: column;
+    gap: 4px;
+    align-self: start;
+    padding: var(--space-6) var(--space-4);
+    background: transparent;
+    border-top: none;
+  }
+
+  .item {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-4);
+    min-height: 46px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-card);
+    font-size: 16px;
+  }
+
+  .item[aria-current="page"] {
+    background: var(--accent-bg);
+  }
+
+  .label {
+    flex: 1;
+  }
+
+  .badge {
+    position: static;
+    font-size: 15px;
+  }
+}

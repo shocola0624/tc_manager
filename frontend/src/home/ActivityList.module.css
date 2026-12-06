@@ -1,0 +1,151 @@
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 「活動」は青の帯。タスクの橙の帯・チェックの丸と並べても境が分かるようにする。 */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 44px;
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-card);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.headingActivity {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.headingIcon {
+  width: 22px;
+  height: 22px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 60px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.dateBlock {
+  width: 48px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.dateDay {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.dateMonthDay {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dateWeekday {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.answer {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.answerPrimary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.answer:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.state {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stateYes {
+  color: var(--positive);
+}
+
+.stateNo {
+  color: var(--muted);
+}
+
+.empty,
+.more {
+  margin: var(--space-3) 0 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.more {
+  text-decoration: none;
+}

@@ -101,3 +101,22 @@ export function PersonIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** ホームアイコン(ホーム画面のナビ用)。 */
+export function HomeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M4 11l8-7 8 7" />
+      <path d="M6 10v10h12V10" />
+    </svg>
+  );
+}
