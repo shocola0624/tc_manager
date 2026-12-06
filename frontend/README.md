@@ -33,6 +33,16 @@ src/
   router.tsx  認証状態に応じたルーティング
 ```
 
+## デプロイ(Vercel)
+
+公開先は Vercel(プロジェクト名 `tc-manager`)。GitHub の `shocola0624/tc_manager` と連携しており、`main` への push で自動デプロイされる想定。
+
+- Root Directory: `frontend`(このリポジトリは `backend/` と `frontend/` に分かれているため)
+- Framework Preset: Vite(ビルドは `npm run build`、出力は `dist`)
+- Production Branch: `main`
+- 反映されないときは、Vercel の Deployments タブに該当コミットのデプロイがあるか、Settings → Git の連携先を最初に見る(2026-12-06 に、連携が切れていて `main` の更新が本番へ届いていなかったことがあった)
+- フロントだけを更新するとバックエンドと食い違う変更(シートの列追加など)は、バックエンドとシートを先に更新してから `main` に入れる
+
 ## 規約
 
 - **表示文字列は必ず `useI18n().t()` を経由する。** 日本語のハードコードは書かない(`src/i18n/locales/ja.json` に追記する)
