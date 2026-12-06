@@ -12,6 +12,9 @@ import type {
   AssignmentSlot,
   BudgetItem,
   BudgetItemCreateRequest,
+  BudgetItemUpdateRequest,
+  ShoppingPreset,
+  ShoppingPresetRequest,
   CurrentUser,
   Item,
   ItemCandidate,
@@ -97,8 +100,20 @@ export const budgetItemsApi = {
   list: () => apiClient.get<ListResponse<BudgetItem>>("/api/budget-items"),
   create: (payload: BudgetItemCreateRequest) =>
     apiClient.post<BudgetItem>("/api/budget-items", payload),
+  update: (budgetItemId: string, payload: BudgetItemUpdateRequest) =>
+    apiClient.patch<BudgetItem>(`/api/budget-items/${encodeURIComponent(budgetItemId)}`, payload),
   remove: (budgetItemId: string) =>
     apiClient.delete<BudgetItem>(`/api/budget-items/${encodeURIComponent(budgetItemId)}`),
+};
+
+export const shoppingPresetsApi = {
+  list: () => apiClient.get<ListResponse<ShoppingPreset>>("/api/shopping-presets"),
+  create: (payload: ShoppingPresetRequest) =>
+    apiClient.post<ShoppingPreset>("/api/shopping-presets", payload),
+  update: (presetId: string, payload: ShoppingPresetRequest) =>
+    apiClient.put<ShoppingPreset>(`/api/shopping-presets/${encodeURIComponent(presetId)}`, payload),
+  remove: (presetId: string) =>
+    apiClient.delete<ShoppingPreset>(`/api/shopping-presets/${encodeURIComponent(presetId)}`),
 };
 
 export const tasksApi = {
