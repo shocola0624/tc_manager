@@ -108,7 +108,7 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
               checked={ownAsCircle}
               onChange={(event) => setOwnAsCircle(event.target.checked)}
             />
-            {t("items.ownerCircle")}
+            {t("items.ownerCircleChoice")}
           </label>
         )}
       </div>

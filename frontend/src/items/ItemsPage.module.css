@@ -211,3 +211,15 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* 部室に置いてある物の印(所有者とは別の情報) */
+.storageChip {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}

@@ -237,3 +237,71 @@
 .qtyRow {
   margin-top: var(--space-2);
 }
+
+/* 個数の横の置き場所ボタン(部室/自宅の切り替え) */
+.qtyRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.storagePill {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.storagePillOn {
+  border: 2px solid var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+/* 「だれの持ち物?」の段階 */
+.ownerBack {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ownerTitle {
+  margin: var(--space-4) 0 var(--space-5);
+  font-size: 26px;
+}
+
+.ownerChoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ownerChoices button {
+  min-height: 80px;
+  padding: 0 var(--space-5);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* スマホでは下タブの上に置く(下タブの裏に隠れて押せなくなるのを防ぐ) */
+@media (max-width: 1023px) {
+  .footerBar {
+    bottom: calc(59px + env(safe-area-inset-bottom, 0px));
+  }
+}
