@@ -11,6 +11,8 @@ class BudgetItemCreateRequest(BaseModel):
     unit_price_jpy: int | None = Field(default=None, ge=0)
     quantity: int = Field(default=1, ge=1)
     assignee_id: str = ""
+    # すでに買った物を記録するとき true(予算には入り、買い物リストでは「買った」状態になる)
+    purchased: bool = False
 
     @model_validator(mode="after")
     def _need_price(self) -> "BudgetItemCreateRequest":

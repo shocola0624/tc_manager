@@ -286,6 +286,7 @@
     "priceField": "単価(円)",
     "quantityField": "個数",
     "saveAsPreset": "定番に登録する",
+    "alreadyBought": "購入済みで追加",
     "submit": "追加 ¥{amount}",
     "error": "追加できませんでした。もう一度お試しください",
     "empty": "なし",

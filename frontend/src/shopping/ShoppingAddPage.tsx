@@ -35,6 +35,8 @@ export function ShoppingAddPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [custom, setCustom] = useState<CustomEntry | null>(null);
   const [error, setError] = useState(false);
+  // すでに買った物を記録するとき(予算には入り、買い物リストでは「買った」になる)
+  const [alreadyBought, setAlreadyBought] = useState(false);
 
   const presets = useMemo(
     () => (presetsQuery.data?.data ?? []).filter((p) => p.is_active),
@@ -68,6 +70,7 @@ export function ShoppingAddPage() {
             unit_price_jpy: p.unit_price_jpy,
             quantity,
             assignee_id: user!.discord_user_id,
+            purchased: alreadyBought,
           });
         }
       }
@@ -78,6 +81,7 @@ export function ShoppingAddPage() {
           unit_price_jpy: custom.unitPrice,
           quantity: custom.quantity,
           assignee_id: user!.discord_user_id,
+          purchased: alreadyBought,
         });
         if (custom.saveAsPreset && canSavePreset) {
           await savePreset.mutateAsync({
@@ -174,6 +178,11 @@ export function ShoppingAddPage() {
             </Button>
           </section>
         )}
+
+        <label className={styles.switchRow}>
+          <span>{t("shopping.alreadyBought")}</span>
+          <input type="checkbox" checked={alreadyBought} onChange={(e) => setAlreadyBought(e.target.checked)} />
+        </label>
 
         <div className={styles.footer}>
           {error && <p role="alert">{t("shopping.error")}</p>}
