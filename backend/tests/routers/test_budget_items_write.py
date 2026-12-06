@@ -154,3 +154,85 @@ def test_list_budget_items_returns_created_rows(budget_items_repo):
     body = response.json()
     assert len(body["data"]) == 1
     assert body["data"][0]["label"] == "豆"
+
+
+# --- 買い物(個数・単価・買った・担当者) ---
+
+SHOPPING_HEADER = [*BUDGET_ITEMS_HEADER, "quantity", "unit_price_jpy", "purchased", "assignee_id"]
+
+
+@pytest.fixture
+def shopping_repo(fake_client_factory) -> SheetRepository:
+    sheet = fake_client_factory("budget_items", header=SHOPPING_HEADER, rows=[])
+    return SheetRepository(sheet, "budget_items")
+
+
+def test_unit_price_and_quantity_compute_the_amount(shopping_repo):
+    client = _build_client(shopping_repo, _user(role=Role.OFFICER))
+
+    response = client.post(
+        "/api/budget-items",
+        json={"activity_id": "activity_1", "label": "水", "unit_price_jpy": 100, "quantity": 6},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["amount_jpy"] == 600
+    assert body["quantity"] == 6
+    assert body["purchased"] is False
+    stored = shopping_repo.read_all()[0]
+    assert stored["amount_jpy"] == "600"
+    assert stored["unit_price_jpy"] == "100"
+    assert stored["purchased"] == "FALSE"
+
+
+def test_amount_or_unit_price_is_required(shopping_repo):
+    client = _build_client(shopping_repo, _user(role=Role.OFFICER))
+
+    response = client.post("/api/budget-items", json={"activity_id": "activity_1", "label": "水"})
+
+    assert response.status_code == 422
+
+
+def test_member_can_mark_purchased_and_claim(shopping_repo):
+    officer = _build_client(shopping_repo, _user(role=Role.OFFICER))
+    item_id = officer.post(
+        "/api/budget-items",
+        json={"activity_id": "activity_1", "label": "水", "unit_price_jpy": 100, "quantity": 2},
+    ).json()["budget_item_id"]
+    member = _build_client(shopping_repo, _user(discord_user_id="u2", role=Role.MEMBER))
+
+    response = member.patch(f"/api/budget-items/{item_id}", json={"purchased": True, "assignee_id": "u2"})
+
+    assert response.status_code == 200
+    assert response.json()["purchased"] is True
+    stored = shopping_repo.read_all()[0]
+    assert stored["purchased"] == "TRUE"
+    assert stored["assignee_id"] == "u2"
+
+
+def test_changing_quantity_recomputes_the_amount(shopping_repo):
+    client = _build_client(shopping_repo, _user(role=Role.OFFICER))
+    item_id = client.post(
+        "/api/budget-items",
+        json={"activity_id": "activity_1", "label": "水", "unit_price_jpy": 100, "quantity": 2},
+    ).json()["budget_item_id"]
+
+    body = client.patch(f"/api/budget-items/{item_id}", json={"quantity": 5}).json()
+
+    assert body["amount_jpy"] == 500
+    assert shopping_repo.read_all()[0]["amount_jpy"] == "500"
+
+
+def test_legacy_rows_without_new_columns_still_parse():
+    from sheets.parsing import parse_records
+    from sheets.schemas import BudgetItem
+
+    result = parse_records(
+        [{"budget_item_id": "b1", "activity_id": "a1", "label": "豆", "amount_jpy": "1000", "is_active": "TRUE"}],
+        BudgetItem,
+    )
+
+    assert not result.invalid
+    assert result.valid[0].quantity == 1
+    assert result.valid[0].purchased is False

@@ -310,3 +310,47 @@
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 }
+
+.bandSum {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.removeButton {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+}
+
+.shopCheck {
+  position: relative;
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.shopCheck::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.shopCheck[aria-pressed="true"]::after {
+  border-color: var(--positive);
+  background: var(--positive);
+}

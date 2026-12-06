@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   useActivities,
@@ -8,7 +8,7 @@ import {
   useBudgetItems,
   useTasks,
   useConfirmActivity,
-  useCreateBudgetItem,
+  useUpdateBudgetItem,
   useCurrentAssignments,
   useDeleteActivity,
   useDeleteBudgetItem,
@@ -49,12 +49,10 @@ export function ActivityDetailPage() {
   const announceActivity = useAnnounceActivity();
   const confirmActivity = useConfirmActivity();
   const deleteActivity = useDeleteActivity();
-  const createBudgetItem = useCreateBudgetItem();
+  const updateBudgetItem = useUpdateBudgetItem();
   const deleteBudgetItem = useDeleteBudgetItem();
 
   const [isChangingAnswer, setIsChangingAnswer] = useState(false);
-  const [budgetLabel, setBudgetLabel] = useState("");
-  const [budgetAmount, setBudgetAmount] = useState(0);
 
   const activity = useMemo(
     () => (activitiesQuery.data?.data ?? []).find((a) => a.activity_id === activityId),
@@ -165,20 +163,6 @@ export function ActivityDetailPage() {
       item_id: slot.item_id ?? undefined,
       custom_name: slot.item_id ? undefined : (slot.custom_name ?? undefined),
     });
-  }
-
-  function handleAddBudgetItem(event: FormEvent) {
-    event.preventDefault();
-    if (!activity) return;
-    createBudgetItem.mutate(
-      { activity_id: activity.activity_id, label: budgetLabel, amount_jpy: budgetAmount },
-      {
-        onSuccess: () => {
-          setBudgetLabel("");
-          setBudgetAmount(0);
-        },
-      },
-    );
   }
 
   const relatedTasks = (tasksQuery.data?.data ?? [])
@@ -339,6 +323,62 @@ export function ActivityDetailPage() {
           </section>
 
           <section className={styles.section}>
+            <h2 className={`${styles.band} ${styles.bandBlue}`}>
+              <ItemsIcon className={styles.bandIcon} />
+              {t("shopping.title")}
+              {budgetItemsForActivity.length > 0 && (
+                <span className={styles.bandSum}>¥{budgetTotal.toLocaleString("ja-JP")}</span>
+              )}
+            </h2>
+            {budgetItemsForActivity.map((budgetItem) => (
+              <div key={budgetItem.budget_item_id} className={styles.row}>
+                <button
+                  type="button"
+                  className={styles.shopCheck}
+                  aria-label={t("shopping.title")}
+                  aria-pressed={budgetItem.purchased}
+                  disabled={updateBudgetItem.isPending}
+                  onClick={() =>
+                    updateBudgetItem.mutate({
+                      budgetItemId: budgetItem.budget_item_id,
+                      payload: { purchased: !budgetItem.purchased },
+                    })
+                  }
+                />
+                <div className={styles.rowMain}>
+                  <span className={`${styles.rowTitle} ${budgetItem.purchased ? styles.rowDone : ""}`}>{budgetItem.label}</span>
+                  <span className={styles.rowSub}>
+                    {t("shopping.quantityLine", { count: budgetItem.quantity })}
+                    {budgetItem.unit_price_jpy !== null && <> ・ @¥{budgetItem.unit_price_jpy.toLocaleString("ja-JP")}</>}
+                    {budgetItem.assignee_id && <> ・ {nameById.get(budgetItem.assignee_id) ?? budgetItem.assignee_id}</>}
+                  </span>
+                </div>
+                <span className={styles.amount}>¥{budgetItem.amount_jpy.toLocaleString("ja-JP")}</span>
+                {canManage && (
+                  <button
+                    type="button"
+                    className={styles.removeButton}
+                    aria-label={t("assignments.removeButton")}
+                    disabled={deleteBudgetItem.isPending}
+                    onClick={() => deleteBudgetItem.mutate(budgetItem.budget_item_id)}
+                  >
+                    {t("shopping.removeButton")}
+                  </button>
+                )}
+              </div>
+            ))}
+            {canManage && (
+              <button
+                type="button"
+                className={styles.addRow}
+                onClick={() => navigate(`/activities/${activity.activity_id}/shopping/add`)}
+              >
+                ＋ {t("shopping.addButton")}
+              </button>
+            )}
+          </section>
+
+          <section className={styles.section}>
             <h2 className={`${styles.band} ${styles.bandOrange}`}>
               <TasksIcon className={styles.bandIcon} />
               {t("activities.relatedTasksTitle")}
@@ -367,55 +407,9 @@ export function ActivityDetailPage() {
           <details className={styles.fold}>
             <summary className={styles.foldSummary}>{t("activities.detailsToggle")}</summary>
             <div className={styles.fieldList}>
-              <div>
-                <div className={styles.budgetHeader}>
-                  <span className={styles.fieldLabel}>{t("budgetItems.title")}</span>
-                  <span className={styles.budgetTotal}>
-                    {t("budgetItems.total", { amount: budgetTotal.toLocaleString("ja-JP") })}
-                  </span>
-                </div>
-                {budgetItemsForActivity.length === 0 ? (
-                  <p className={styles.fieldValue}>{t("budgetItems.empty")}</p>
-                ) : (
-                  budgetItemsForActivity.map((budgetItem) => (
-                    <div key={budgetItem.budget_item_id} className={styles.row}>
-                      <span className={`${styles.rowMain} ${styles.rowTitle}`}>{budgetItem.label}</span>
-                      <span className={styles.amount}>
-                        {t("budgetItems.amount", { amount: budgetItem.amount_jpy.toLocaleString("ja-JP") })}
-                      </span>
-                      {canManage && (
-                        <Button
-                          variant="text"
-                          disabled={deleteBudgetItem.isPending}
-                          onClick={() => deleteBudgetItem.mutate(budgetItem.budget_item_id)}
-                        >
-                          {t("assignments.removeButton")}
-                        </Button>
-                      )}
-                    </div>
-                  ))
-                )}
-                {canManage && (
-                  <form className={styles.budgetForm} onSubmit={handleAddBudgetItem}>
-                    <input
-                      value={budgetLabel}
-                      onChange={(event) => setBudgetLabel(event.target.value)}
-                      placeholder={t("budgetItems.labelPlaceholder")}
-                      required
-                      minLength={1}
-                    />
-                    <input
-                      type="number"
-                      value={budgetAmount}
-                      onChange={(event) => setBudgetAmount(Number(event.target.value))}
-                      placeholder={t("budgetItems.amountPlaceholder")}
-                      required
-                    />
-                    <Button type="submit" variant="secondary" disabled={createBudgetItem.isPending}>
-                      {t("budgetItems.addButton")}
-                    </Button>
-                  </form>
-                )}
+              <div className={styles.budgetHeader}>
+                <span className={styles.fieldLabel}>{t("budgetItems.title")}</span>
+                <span className={styles.budgetTotal}>¥{budgetTotal.toLocaleString("ja-JP")}</span>
               </div>
               {activity.target && (
                 <div>
@@ -446,6 +440,9 @@ export function ActivityDetailPage() {
             <details className={styles.fold}>
               <summary className={styles.foldSummary}>{t("activities.manageSectionLabel")}</summary>
               <div className={styles.manageSection}>
+                <Button variant="secondary" onClick={() => navigate("/presets")}>
+                  {t("shopping.presetsLink")}
+                </Button>
                 <Button variant="secondary" onClick={() => navigate(`/activities/${activity.activity_id}/edit`)}>
                   {t("activities.editButton")}
                 </Button>

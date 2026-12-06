@@ -126,15 +126,46 @@ export interface BudgetItem {
   budget_item_id: string;
   activity_id: string;
   label: string;
+  /** その行の合計金額(単価と個数が分かる行は unit_price_jpy × quantity)。 */
   amount_jpy: number;
   is_active: boolean;
+  quantity: number;
+  unit_price_jpy: number | null;
+  purchased: boolean;
+  /** 買い出しの担当者(discord_user_id)。未定は空文字。 */
+  assignee_id: string;
 }
 
-// routers/budget_items_schemas.py の BudgetItemCreateRequest に対応
+// routers/budget_items_schemas.py の BudgetItemCreateRequest に対応。
+// 単価+個数で送れば合計はサーバーが計算する。単価がなければ amount_jpy が必須。
 export interface BudgetItemCreateRequest {
   activity_id: string;
   label: string;
-  amount_jpy: number;
+  amount_jpy?: number;
+  unit_price_jpy?: number;
+  quantity?: number;
+  assignee_id?: string;
+}
+
+export interface BudgetItemUpdateRequest {
+  purchased?: boolean;
+  assignee_id?: string;
+  quantity?: number;
+}
+
+// sheets/schemas/shopping_presets.py の ShoppingPreset に対応
+export interface ShoppingPreset {
+  preset_id: string;
+  label: string;
+  unit_price_jpy: number;
+  default_quantity: number;
+  is_active: boolean;
+}
+
+export interface ShoppingPresetRequest {
+  label: string;
+  unit_price_jpy: number;
+  default_quantity: number;
 }
 
 export interface Attendance {

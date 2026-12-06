@@ -58,3 +58,7 @@ def get_tasks_repository(request: Request) -> SheetRepository:
 
 def get_task_assignees_repository(request: Request) -> SheetRepository:
     return request.app.state.task_assignees_repo
+
+
+def get_shopping_presets_repository(request: Request) -> SheetRepository:
+    return request.app.state.shopping_presets_repo
