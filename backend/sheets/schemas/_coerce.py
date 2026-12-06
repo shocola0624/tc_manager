@@ -39,3 +39,10 @@ def parse_int_default_one(value: Any) -> Any:
     if value is None:
         return 1
     return value
+
+
+def parse_bool_default_false(value: Any) -> Any:
+    """空欄は FALSE として扱う parse_bool(budget_items.purchased を後から足したときの救済措置)。"""
+    if isinstance(value, str) and value.strip() == "":
+        return False
+    return parse_bool(value)

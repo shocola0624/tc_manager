@@ -5,6 +5,7 @@ import {
   assignmentsApi,
   attendanceApi,
   budgetItemsApi,
+  shoppingPresetsApi,
   itemsApi,
   tasksApi,
   usersApi,
@@ -20,6 +21,9 @@ import type {
   AttendanceStatus,
   BudgetItem,
   BudgetItemCreateRequest,
+  BudgetItemUpdateRequest,
+  ShoppingPreset,
+  ShoppingPresetRequest,
   Item,
   ItemBulkCreateRequest,
   ItemCreateRequest,
@@ -214,6 +218,41 @@ export function useCreateBudgetItem() {
     mutationFn: (payload) => budgetItemsApi.create(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["budgetItems"] });
+    },
+  });
+}
+
+export function useUpdateBudgetItem() {
+  const queryClient = useQueryClient();
+  return useMutation<BudgetItem, ApiError, { budgetItemId: string; payload: BudgetItemUpdateRequest }>({
+    mutationFn: ({ budgetItemId, payload }) => budgetItemsApi.update(budgetItemId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["budgetItems"] });
+    },
+  });
+}
+
+export function useShoppingPresets() {
+  return useQuery({ queryKey: ["shoppingPresets"], queryFn: shoppingPresetsApi.list });
+}
+
+export function useSaveShoppingPreset() {
+  const queryClient = useQueryClient();
+  return useMutation<ShoppingPreset, ApiError, { presetId?: string; payload: ShoppingPresetRequest }>({
+    mutationFn: ({ presetId, payload }) =>
+      presetId ? shoppingPresetsApi.update(presetId, payload) : shoppingPresetsApi.create(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["shoppingPresets"] });
+    },
+  });
+}
+
+export function useDeleteShoppingPreset() {
+  const queryClient = useQueryClient();
+  return useMutation<ShoppingPreset, ApiError, string>({
+    mutationFn: (presetId) => shoppingPresetsApi.remove(presetId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["shoppingPresets"] });
     },
   });
 }
