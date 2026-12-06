@@ -145,6 +145,8 @@ export interface BudgetItemCreateRequest {
   unit_price_jpy?: number;
   quantity?: number;
   assignee_id?: string;
+  /** すでに買った物を記録するとき true */
+  purchased?: boolean;
 }
 
 export interface BudgetItemUpdateRequest {

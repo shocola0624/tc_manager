@@ -63,7 +63,7 @@ async def create_budget_item(
         is_active=True,
         quantity=payload.quantity,
         unit_price_jpy=payload.unit_price_jpy,
-        purchased=False,
+        purchased=payload.purchased,
         assignee_id=payload.assignee_id,
     )
     record = {
@@ -74,7 +74,7 @@ async def create_budget_item(
         "is_active": "TRUE",
         "quantity": str(item.quantity),
         "unit_price_jpy": "" if item.unit_price_jpy is None else str(item.unit_price_jpy),
-        "purchased": "FALSE",
+        "purchased": "TRUE" if item.purchased else "FALSE",
         "assignee_id": item.assignee_id,
     }
     await log_write(

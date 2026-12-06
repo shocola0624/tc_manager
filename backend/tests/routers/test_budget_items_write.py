@@ -236,3 +236,16 @@ def test_legacy_rows_without_new_columns_still_parse():
     assert not result.invalid
     assert result.valid[0].quantity == 1
     assert result.valid[0].purchased is False
+
+
+def test_item_can_be_added_as_already_purchased(shopping_repo):
+    client = _build_client(shopping_repo, _user(role=Role.OFFICER))
+
+    body = client.post(
+        "/api/budget-items",
+        json={"activity_id": "activity_1", "label": "ドリッパー", "amount_jpy": 2500, "purchased": True},
+    ).json()
+
+    assert body["purchased"] is True
+    assert body["amount_jpy"] == 2500
+    assert shopping_repo.read_all()[0]["purchased"] == "TRUE"
