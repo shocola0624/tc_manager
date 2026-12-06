@@ -6,6 +6,9 @@ import { useAuth } from "./auth/AuthProvider";
 import { CalendarPage } from "./calendar/CalendarPage";
 import { AppLayout } from "./components/AppLayout";
 import { useI18n } from "./i18n/useI18n";
+import { ActivityFormPage } from "./activities/ActivityFormPage";
+import { TaskFormPage } from "./tasks/TaskFormPage";
+import { ItemEditPage } from "./items/ItemEditPage";
 import { ItemAddPage } from "./items/ItemAddPage";
 import { ItemsPage } from "./items/ItemsPage";
 import { ErrorPage } from "./pages/ErrorPage";
@@ -72,9 +75,14 @@ export function AppRouter() {
         <Route path="profile" element={<ProfilePage />} />
         <Route path="items" element={<ItemsPage />} />
         <Route path="items/add" element={<ItemAddPage />} />
+        <Route path="items/:itemId/edit" element={<ItemEditPage />} />
         <Route path="activities" element={<ActivitiesPage />} />
         <Route path="tasks" element={<TasksPage />} />
+        <Route path="tasks/new" element={<TaskFormPage />} />
+        <Route path="tasks/:taskId/edit" element={<TaskFormPage />} />
         <Route path="calendar" element={<CalendarPage />} />
+        <Route path="activities/new" element={<ActivityFormPage />} />
+        <Route path="activities/:activityId/edit" element={<ActivityFormPage />} />
         <Route path="activities/:activityId" element={<ActivityDetailPage />} />
         <Route path="activities/:activityId/select-item" element={<ItemSelectionPage />} />
       </Route>

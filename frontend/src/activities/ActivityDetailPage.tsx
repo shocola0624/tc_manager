@@ -21,12 +21,9 @@ import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { ItemsIcon, TasksIcon } from "../components/icons";
 import { DetailHeader } from "../components/DetailHeader";
-import { Modal } from "../components/Modal";
-import { TaskForm } from "../tasks/TaskForm";
 import { isTaskOverdue } from "../tasks/overdue";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
-import { ActivityForm } from "./ActivityForm";
 import styles from "./ActivityDetailPage.module.css";
 import { computeEndTimeIso } from "./dateTime";
 import { canManageActivities } from "./permissions";
@@ -56,8 +53,6 @@ export function ActivityDetailPage() {
   const deleteBudgetItem = useDeleteBudgetItem();
 
   const [isChangingAnswer, setIsChangingAnswer] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isAddingTask, setIsAddingTask] = useState(false);
   const [budgetLabel, setBudgetLabel] = useState("");
   const [budgetAmount, setBudgetAmount] = useState(0);
 
@@ -364,7 +359,7 @@ export function ActivityDetailPage() {
                 </div>
               </Link>
             ))}
-            <button type="button" className={styles.addRow} onClick={() => setIsAddingTask(true)}>
+            <button type="button" className={styles.addRow} onClick={() => navigate(`/tasks/new?activity=${activity.activity_id}`)}>
               ＋ {t("activities.addRelatedTask")}
             </button>
           </section>
@@ -451,7 +446,7 @@ export function ActivityDetailPage() {
             <details className={styles.fold}>
               <summary className={styles.foldSummary}>{t("activities.manageSectionLabel")}</summary>
               <div className={styles.manageSection}>
-                <Button variant="secondary" onClick={() => setIsEditing(true)}>
+                <Button variant="secondary" onClick={() => navigate(`/activities/${activity.activity_id}/edit`)}>
                   {t("activities.editButton")}
                 </Button>
                 <Button
@@ -475,30 +470,6 @@ export function ActivityDetailPage() {
                 </Button>
               </div>
             </details>
-          )}
-
-          {canManage && isEditing && (
-            <Modal title={t("activities.editModalTitle")} onClose={() => setIsEditing(false)}>
-              <ActivityForm
-                mode="edit"
-                activity={activity}
-                currentUserId={user.discord_user_id}
-                activeUsers={activeUsers}
-                onDone={() => setIsEditing(false)}
-              />
-            </Modal>
-          )}
-
-          {isAddingTask && (
-            <Modal title={t("tasks.modalAddTitle")} onClose={() => setIsAddingTask(false)}>
-              <TaskForm
-                mode="create"
-                currentUser={user}
-                activeUsers={activeUsers}
-                initialRelatedActivityId={activity.activity_id}
-                onDone={() => setIsAddingTask(false)}
-              />
-            </Modal>
           )}
 
           {canManage && (

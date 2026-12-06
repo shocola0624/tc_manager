@@ -1,25 +1,21 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
-import { useDeleteItem, useItems } from "../api/hooks";
+import { useItems } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
-import type { Category, Item, Storage } from "../api/types";
+import type { Category, Storage } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
-import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
-import { CategoryBadge } from "./CategoryBadge";
 import { CATEGORIES, categoryColorVar, groupByOwner, groupItems } from "./grouping";
-import { ItemForm } from "./ItemForm";
 import styles from "./ItemsPage.module.css";
 import { canEditItem } from "./permissions";
 
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 
-type ModalState = { mode: "edit"; item: Item } | null;
 type ViewMode = "byOwner" | "byItem";
 
 /** 持ち物一覧。「誰が何を持っているか」(人別)と「この品目を誰が何個持っているか」(品目別)を
@@ -30,14 +26,12 @@ export function ItemsPage() {
   const { user } = useAuth();
   const itemsQuery = useItems();
   const { nameById, isPending: usersPending } = useUserDirectory();
-  const deleteItem = useDeleteItem();
   const navigate = useNavigate();
 
   const [view, setView] = useState<ViewMode>("byOwner");
   const [categoryFilter, setCategoryFilter] = useState<Category | "all">("all");
   const [storageFilter, setStorageFilter] = useState<Storage | "all">("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
-  const [modal, setModal] = useState<ModalState>(null);
 
   const ownerDisplayName = (ownerId: string): string =>
     ownerId === CIRCLE_OWNER_ID ? t("items.ownerCircle") : (nameById.get(ownerId) ?? ownerId);
@@ -105,29 +99,10 @@ export function ItemsPage() {
     return ownerDisplayName(ownerId);
   }
 
-  function ownerSwatchColor(ownerId: string): string {
+  function ownerTagClass(ownerId: string): string {
     const kind = ownerKind(ownerId);
-    return kind === "clubroom" ? "var(--positive)" : kind === "mine" ? "var(--accent)" : "var(--muted)";
-  }
-
-  function closeModal() {
-    setModal(null);
-  }
-
-  function handleDeleteFromModal(item: Item) {
-    if (window.confirm(t("items.deleteConfirm"))) {
-      deleteItem.mutate(item.item_id, { onSuccess: closeModal });
-    }
-  }
-
-  function renderEditLink(item: Item) {
-    return canEditItem(item, user!) ? (
-      <button type="button" className={styles.editLink} onClick={() => setModal({ mode: "edit", item })}>
-        {t("items.editButton")}
-      </button>
-    ) : (
-      <span />
-    );
+    const tone = kind === "clubroom" ? styles.toneClubroom : kind === "mine" ? styles.toneMine : styles.toneOther;
+    return `${styles.ownerTag} ${tone}`;
   }
 
   return (
@@ -179,18 +154,9 @@ export function ItemsPage() {
 
         <div className={styles.legendRow}>
           <div className={styles.legend}>
-            <span className={styles.legendItem}>
-              <span className={`${styles.swatch} ${styles.swatchMine}`} />
-              {t("items.legendMine")}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={`${styles.swatch} ${styles.swatchOther}`} />
-              {t("items.legendOthers")}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={`${styles.swatch} ${styles.swatchClubroom}`} />
-              {t("items.legendClubroom")}
-            </span>
+            <span className={`${styles.ownerTag} ${styles.toneMine}`}>{t("items.legendMine")}</span>
+            <span className={`${styles.ownerTag} ${styles.toneOther}`}>{t("items.legendOthers")}</span>
+            <span className={`${styles.ownerTag} ${styles.toneClubroom}`}>{t("items.legendClubroom")}</span>
           </div>
           <div className={styles.secondaryFilters}>
             <label>
@@ -230,13 +196,7 @@ export function ItemsPage() {
               <section key={section.ownerId}>
                 <div className={styles.groupHeader}>
                   <h2 className={styles.groupTitle}>
-                    <span className={styles.ownerTag}>
-                      <span
-                        className={styles.ownerSwatch}
-                        style={{ background: ownerSwatchColor(section.ownerId) }}
-                      />
-                      {ownerLabel(section.ownerId)}
-                    </span>
+                    <span className={ownerTagClass(section.ownerId)}>{ownerLabel(section.ownerId)}</span>
                   </h2>
                   <span className={styles.groupCount}>
                     {t("items.totalCount", { count: section.total })}
@@ -248,6 +208,7 @@ export function ItemsPage() {
                       key={item.item_id}
                       className={styles.row}
                       style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
+                      onClick={canEditItem(item, user) ? () => navigate(`/items/${item.item_id}/edit`) : undefined}
                     >
                       <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
@@ -255,14 +216,8 @@ export function ItemsPage() {
                           {item.name}
                           {item.maker && <>（{item.maker}）</>}
                         </div>
-                        <div className={styles.meta}>
-                          <CategoryBadge category={item.category} />
-                          <span>{t(`storage.${item.storage}`)}</span>
-                          {item.note && <span>{item.note}</span>}
-                        </div>
                       </div>
                       <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
-                      {renderEditLink(item)}
                     </li>
                   ))}
                 </ul>
@@ -277,7 +232,7 @@ export function ItemsPage() {
                   <h2 className={styles.groupTitle}>
                     {group.name}
                     {group.maker && <>（{group.maker}）</>}{" "}
-                    <CategoryBadge category={group.category} />
+                    <span className={styles.groupDot} style={{ background: categoryColorVar(group.category) }} aria-hidden="true" />
                   </h2>
                   <span className={styles.groupCount}>{t("items.totalCount", { count: group.total })}</span>
                 </div>
@@ -287,25 +242,15 @@ export function ItemsPage() {
                       key={item.item_id}
                       className={styles.row}
                       style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
+                      onClick={canEditItem(item, user) ? () => navigate(`/items/${item.item_id}/edit`) : undefined}
                     >
                       <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
                         <div className={styles.name}>
-                          <span className={styles.ownerTag}>
-                            <span
-                              className={styles.ownerSwatch}
-                              style={{ background: ownerSwatchColor(item.owner_id) }}
-                            />
-                            {ownerLabel(item.owner_id)}
-                          </span>
-                        </div>
-                        <div className={styles.meta}>
-                          <span>{t(`storage.${item.storage}`)}</span>
-                          {item.note && <span>{item.note}</span>}
+                          <span className={ownerTagClass(item.owner_id)}>{ownerLabel(item.owner_id)}</span>
                         </div>
                       </div>
                       <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
-                      {renderEditLink(item)}
                     </li>
                   ))}
                 </ul>
@@ -316,17 +261,6 @@ export function ItemsPage() {
 
       </main>
 
-      {modal && (
-        <Modal title={t("items.modalEditTitle")} onClose={closeModal}>
-          <ItemForm
-            mode="edit"
-            item={modal.item}
-            currentUser={user}
-            onDone={closeModal}
-            onRequestDelete={() => handleDeleteFromModal(modal.item)}
-          />
-        </Modal>
-      )}
     </>
   );
 }

@@ -233,3 +233,7 @@
   font-size: 12px;
   color: var(--warn);
 }
+
+.qtyRow {
+  margin-top: var(--space-2);
+}

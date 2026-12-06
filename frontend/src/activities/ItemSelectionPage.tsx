@@ -11,6 +11,7 @@ import type { Category, ItemCandidate } from "../api/types";
 import { Button } from "../components/Button";
 import { DetailHeader } from "../components/DetailHeader";
 import type { Translate } from "../i18n/t";
+import { QuantityStepper } from "../components/QuantityStepper";
 import { useI18n } from "../i18n/useI18n";
 import { CategoryBadge } from "../items/CategoryBadge";
 import { CATEGORIES, categoryColorVar, groupItems, groupsByCategory, normalizeText } from "../items/grouping";
@@ -319,20 +320,6 @@ export function ItemSelectionPage() {
             ))}
           </div>
 
-          <div className={styles.legend}>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "var(--positive)" }} />
-              {t("assignments.legendClubroom")}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "var(--accent)" }} />
-              {t("assignments.legendOwner")}
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "var(--warn)" }} />
-              {t("assignments.legendOther")}
-            </span>
-          </div>
 
           {candidatesQuery.isPending ? (
             <p>{t("common.loading")}</p>
@@ -428,14 +415,12 @@ function CandidateRow({
         ? styles.barOwner
         : styles.barOther;
 
-  const note =
+  const toneClass =
     candidate.item.storage === "clubroom"
-      ? t("assignments.hintClubroom")
+      ? styles.toneClubroom
       : candidate.item.storage === "owner"
-        ? t("assignments.hintOwner", {
-            name: nameById.get(candidate.item.owner_id) ?? candidate.item.owner_id,
-          })
-        : t("assignments.hintOther", { location: candidate.item.note });
+        ? styles.toneOwner
+        : styles.toneOther;
 
   return (
     <div className={`${styles.candidateRow} ${barClass}`}>
@@ -447,28 +432,19 @@ function CandidateRow({
         aria-label={candidate.item.name}
       />
       <div className={styles.candidateInfo}>
-        <span className={styles.candidateName}>
-          {t("assignments.rowOwnerStock", {
-            name: nameById.get(candidate.item.owner_id) ?? t("items.legendClubroom"),
-            count: candidate.item.quantity,
-          })}
+        <span className={`${styles.ownerTag} ${toneClass}`}>
+          {nameById.get(candidate.item.owner_id) ?? t("items.legendClubroom")}
         </span>
-        <span className={styles.candidateNote}>{note}</span>
       </div>
       {checked && candidate.item.quantity > 1 && (
-        <select
-          className={styles.assigneeSelect}
-          aria-label={t("assignments.quantityLabel")}
+        <QuantityStepper
           value={quantity}
-          onChange={(event) => onQuantityChange(candidate.item.item_id, Number(event.target.value))}
-        >
-          {Array.from({ length: candidate.item.quantity }, (_, index) => index + 1).map((n) => (
-            <option key={n} value={n}>
-              {t("assignments.quantityOption", { count: n })}
-            </option>
-          ))}
-        </select>
+          max={candidate.item.quantity}
+          onChange={(n) => onQuantityChange(candidate.item.item_id, n)}
+          ariaLabel={t("assignments.quantityLabel")}
+        />
       )}
+      {candidate.item.quantity > 1 && <span className={styles.stock}>×{candidate.item.quantity}</span>}
       {candidate.requires_assignee && (
         <select
           className={styles.assigneeSelect}

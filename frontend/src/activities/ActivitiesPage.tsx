@@ -1,15 +1,13 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useActivities, useAttendance } from "../api/hooks";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
-import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
-import { ActivityForm } from "./ActivityForm";
 import styles from "./ActivitiesPage.module.css";
 import { myStatusByActivity, statusOf } from "../home/homeModel";
 import { computeEndTimeIso, isUpcoming } from "./dateTime";
@@ -21,12 +19,12 @@ type Tab = "upcoming" | "past";
 export function ActivitiesPage() {
   const { t, formatDateTime } = useI18n();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const activitiesQuery = useActivities();
   const attendanceQuery = useAttendance();
-  const { activeUsers, isPending: usersPending } = useUserDirectory();
+  const { isPending: usersPending } = useUserDirectory();
 
   const [tab, setTab] = useState<Tab>("upcoming");
-  const [showCreateModal, setShowCreateModal] = useState(false);
 
   // 削除(is_active=FALSE)された活動は一覧からは常に除く。
   const activeActivities = useMemo(
@@ -92,7 +90,7 @@ export function ActivitiesPage() {
           title={t("nav.activities")}
           action={
             canManage ? (
-              <Button variant="cta" onClick={() => setShowCreateModal(true)}>
+              <Button variant="cta" onClick={() => navigate("/activities/new")}>
                 {t("activities.addButton")}
               </Button>
             ) : undefined
@@ -174,16 +172,6 @@ export function ActivitiesPage() {
         )}
       </main>
 
-      {showCreateModal && (
-        <Modal title={t("activities.modalAddTitle")} onClose={() => setShowCreateModal(false)}>
-          <ActivityForm
-            mode="create"
-            currentUserId={user.discord_user_id}
-            activeUsers={activeUsers}
-            onDone={() => setShowCreateModal(false)}
-          />
-        </Modal>
-      )}
     </>
   );
 }
