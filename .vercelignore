@@ -1,0 +1,15 @@
+# Vercel へアップロードしないもの。秘密情報(鍵・.env)は環境変数で渡すため絶対に含めない。
+backend/.env
+backend/.env.*
+backend/secrets/
+backend/.venv/
+backend/tests/
+backend/scripts/
+**/__pycache__/
+**/.pytest_cache/
+**/node_modules/
+frontend/dist/
+workers/
+screen-reference*
+frontend/.env
+frontend/.env.local
