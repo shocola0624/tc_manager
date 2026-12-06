@@ -224,8 +224,13 @@
   max-width: var(--content-max-width);
   margin: 0 auto;
   padding: var(--space-4) var(--space-6);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  /* 背景も枠も付けない(ボタンの周りだけ四角く白くならないように)。空き部分は下の操作を邪魔しない */
+  background: transparent;
+  pointer-events: none;
+}
+
+.footerBar > * {
+  pointer-events: auto;
 }
 
 .error {
