@@ -3,13 +3,15 @@ import { Link } from "react-router-dom";
 import { useActivities, useAttendance } from "../api/hooks";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
-import { DetailHeader } from "../components/DetailHeader";
+import { PageHeader } from "../components/PageHeader";
+import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import { ActivityForm } from "./ActivityForm";
 import styles from "./ActivitiesPage.module.css";
+import { myStatusByActivity, statusOf } from "../home/homeModel";
 import { computeEndTimeIso, isUpcoming } from "./dateTime";
 import { canManageActivities } from "./permissions";
 
@@ -53,6 +55,24 @@ export function ActivitiesPage() {
     return counts;
   }, [attendanceQuery.data]);
 
+  const myStatus = useMemo(
+    () => myStatusByActivity(attendanceQuery.data?.data ?? [], user?.discord_user_id ?? ""),
+    [attendanceQuery.data, user],
+  );
+
+  // 月ごとに分ける(今後は近い月から、過去は新しい月から)。
+  const monthGroups = useMemo(() => {
+    const ordered = tab === "past" ? [...visibleActivities].reverse() : visibleActivities;
+    const groups: { key: string; activities: typeof ordered }[] = [];
+    for (const activity of ordered) {
+      const key = activity.starts_at.slice(0, 7);
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.activities.push(activity);
+      else groups.push({ key, activities: [activity] });
+    }
+    return groups;
+  }, [visibleActivities, tab]);
+
   if (activitiesQuery.isPending || attendanceQuery.isPending || usersPending) {
     return <p>{t("common.loading")}</p>;
   }
@@ -63,68 +83,94 @@ export function ActivitiesPage() {
 
   const canManage = canManageActivities(user);
 
+  const thisYear = new Date().getFullYear();
+
   return (
     <>
-      <DetailHeader label={t("activities.title")} fallbackTo="/" />
-      <main>
+      <main className={styles.main}>
+        <PageHeader
+          title={t("nav.activities")}
+          action={
+            canManage ? (
+              <Button variant="cta" onClick={() => setShowCreateModal(true)}>
+                {t("activities.addButton")}
+              </Button>
+            ) : undefined
+          }
+        />
         {activitiesQuery.data && <InvalidRowsWarning invalidRows={activitiesQuery.data.invalid_rows} />}
 
-        <nav className={styles.tabs}>
-          <button
-            type="button"
-            className={`${styles.tab} ${tab === "upcoming" ? styles.tabActive : ""}`}
-            onClick={() => setTab("upcoming")}
-          >
-            {t("activities.tabUpcoming")}
-          </button>
-          <button
-            type="button"
-            className={`${styles.tab} ${tab === "past" ? styles.tabActive : ""}`}
-            onClick={() => setTab("past")}
-          >
-            {t("activities.tabPast")}
-          </button>
-        </nav>
-
-        {canManage && (
-          <div className={styles.createSection}>
-            <Button variant="cta" onClick={() => setShowCreateModal(true)}>
-              {t("activities.addButton")}
-            </Button>
-          </div>
-        )}
+        <Segmented
+          ariaLabel={t("nav.activities")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "upcoming", label: t("activities.tabUpcoming") },
+            { value: "past", label: t("activities.tabPast") },
+          ]}
+        />
 
         {visibleActivities.length === 0 ? (
           <p className={styles.empty}>{t("activities.emptyList")}</p>
         ) : (
-          <ul className={styles.list}>
-            {visibleActivities.map((activity) => (
-              <li key={activity.activity_id}>
-                <Link to={`/activities/${activity.activity_id}`} className={styles.row}>
-                  <div className={styles.rowHeader}>
-                    <div className={styles.dateTime}>
-                      {formatDateTime(activity.starts_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
-                      {formatDateTime(activity.starts_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-                      {"–"}
-                      {formatDateTime(computeEndTimeIso(activity.starts_at, activity.duration_min), {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        hourCycle: "h23",
-                      })}
-                    </div>
-                    <div className={styles.attendingCount}>
-                      {t("activities.tallyAttending")}
-                      <b>{attendingCountByActivityId.get(activity.activity_id) ?? 0}</b>
-                    </div>
-                  </div>
-                  <div className={styles.title}>{activity.title}</div>
-                  {activity.description && (
-                    <div className={styles.description}>{activity.description}</div>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          monthGroups.map((group) => {
+            const [year, month] = group.key.split("-").map(Number);
+            return (
+              <section key={group.key}>
+                <h2 className={styles.month}>
+                  {year === thisYear
+                    ? t("activities.monthLabel", { month })
+                    : t("activities.monthLabelWithYear", { year, month })}
+                </h2>
+                <ul className={styles.list}>
+                  {group.activities.map((activity) => {
+                    const status = statusOf(myStatus, activity.activity_id);
+                    const upcoming = tab === "upcoming";
+                    return (
+                      <li key={activity.activity_id}>
+                        <Link to={`/activities/${activity.activity_id}`} className={styles.row}>
+                          <div className={styles.dateBlock}>
+                            <span className={styles.day}>{Number(activity.starts_at.slice(8, 10))}</span>
+                            <span className={styles.weekday}>
+                              {formatDateTime(activity.starts_at, { weekday: "short" })}
+                            </span>
+                          </div>
+                          <div className={styles.body}>
+                            <span className={styles.title}>{activity.title}</span>
+                            <span className={styles.time}>
+                              {formatDateTime(activity.starts_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                              {"–"}
+                              {formatDateTime(computeEndTimeIso(activity.starts_at, activity.duration_min), {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                hourCycle: "h23",
+                              })}
+                              {" ・ "}
+                              {t("activities.tallyAttending")}
+                              {attendingCountByActivityId.get(activity.activity_id) ?? 0}
+                            </span>
+                          </div>
+                          {(upcoming || status !== "undecided") && (
+                            <span
+                              className={`${styles.status} ${
+                                status === "attending" ? styles.statusYes : status === "absent" ? styles.statusNo : styles.statusTodo
+                              }`}
+                            >
+                              {status === "attending"
+                                ? t("home.answerAttend")
+                                : status === "absent"
+                                  ? t("home.answerAbsent")
+                                  : t("activities.tallyUndecided")}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })
         )}
       </main>
 

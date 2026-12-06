@@ -1,347 +1,312 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  padding: var(--space-6);
-}
-
-/* --- 上部ブロック(日時・タイトル・場所、箱なし) --- */
-.headerBlock {
-  padding-top: var(--space-2);
-}
-
-.dateTime {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--muted);
+  gap: var(--space-8);
 }
 
 .title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
   font-weight: 700;
-  font-size: 20px;
-  line-height: 1.3;
-  margin: var(--space-2) 0 0;
 }
 
-.location {
-  font-size: 13px;
-  color: var(--muted);
+.sub {
   margin-top: var(--space-2);
+  font-size: 17px;
+  color: var(--muted);
 }
 
-/* --- 出欠集計 + あなたの回答状況(箱なし、上下罫線)。クリックで出欠者名の内訳を開閉 --- */
+.description {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+/* 人数: 大きな数字。押すと内訳(名前)が開く。 */
 .tallyDetails {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  margin: 0;
 }
 
 .tallySummary {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-5) 0;
+  gap: var(--space-10, 28px);
   cursor: pointer;
+  list-style: none;
+}
+
+.tallySummary::-webkit-details-marker {
+  display: none;
+}
+
+.tallyItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.tallyItem b {
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tallyYes {
+  color: var(--positive) !important;
+}
+
+.tallyTodo {
+  color: var(--warn) !important;
 }
 
 .attendeeBreakdown {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: 0 0 var(--space-5);
+  margin-top: var(--space-5);
 }
 
-.attendeeGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.attendeeGroupLabel {
-  font-weight: 600;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.attendeeGroupList {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.tallyGroup {
-  display: flex;
-  gap: var(--space-6);
-}
-
-.tallyItem {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.tallyItem b {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--ink);
-  margin-left: var(--space-1);
-}
-
-.tallyAttending {
-  color: var(--positive) !important;
-}
-
-.statusBadge {
+.meRow {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.answerButtons {
+  display: flex;
   gap: var(--space-2);
 }
 
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.dotWarn {
-  background: var(--warn);
-}
-
-.dotPositive {
-  background: var(--positive);
-}
-
-.dotMuted {
-  background: var(--muted);
-}
-
-.statusText {
+.answered {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 16px;
   font-weight: 600;
-  font-size: 12px;
-  color: var(--ink);
 }
 
-.rsvpActions {
+.answeredYes {
+  color: var(--positive);
+}
+
+.answeredNo {
+  color: var(--muted);
+}
+
+.change {
+  color: var(--accent);
+  font-size: 15px;
+}
+
+/* --- 色の帯の見出し(器具=青・タスク=橙)。境がひと目で分かるようにする --- */
+.section {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+}
+
+.band {
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
+  height: 44px;
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-card);
+  font-size: 18px;
+  font-weight: 700;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+.bandBlue {
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
-/* --- 器具の準備状況カード --- */
-.readinessHeaderRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.readinessTitle {
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.unassignedCount {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 11px;
+.bandOrange {
+  background: var(--warn-bg);
   color: var(--warn);
+}
+
+.bandIcon {
+  width: 22px;
+  height: 22px;
+}
+
+.bandBadge {
+  margin-left: auto;
+  padding: 1px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .categoryCounts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  padding: var(--space-3) 0;
 }
 
 .categoryCountBadge {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-button);
-  padding: 2px var(--space-2);
+  font-size: 15px;
+  color: var(--muted);
 }
 
-.itemRow {
+.row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  border-left: 3px solid var(--positive);
-  padding: var(--space-2) 0 var(--space-2) var(--space-4);
-  margin-top: var(--space-4);
+  gap: var(--space-4);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
 }
 
-.itemRowAssigned {
-  border-left-color: var(--accent);
-}
-
-.itemInfo {
+.rowMain {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
-.itemName {
+.rowTitle {
+  font-size: 17px;
   font-weight: 600;
-  font-size: 13px;
 }
 
-.itemMeta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.rowDone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.rowSub {
+  font-size: 15px;
   color: var(--muted);
 }
 
-.itemNote {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.unassignedDivider {
-  font-weight: 600;
-  font-size: 11px;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-4);
-  margin-top: var(--space-5);
-}
-
-.unassignedRow {
-  composes: itemRow;
-  border-left-color: var(--warn);
-  background: var(--warn-bg);
-  border-radius: 0 var(--radius-button) var(--radius-button) 0;
-}
-
-.unassignedNote {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.rowSubWarn {
   color: var(--warn);
-}
-
-.addItemButtonRow {
-  margin-top: var(--space-6);
-}
-
-/* --- 箱なしセクション(予算など) --- */
-.section {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-5);
-}
-
-.sectionHeaderRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: var(--space-4);
-}
-
-.sectionTitle {
   font-weight: 600;
-  font-size: 13px;
 }
 
-.budgetTotal {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--ink);
+.circle {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 2px solid var(--warn);
+  border-radius: 50%;
 }
 
-.budgetRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  font-size: 13px;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
+.circleDone {
+  border-color: var(--positive);
+  background: var(--positive);
 }
 
-.budgetRowRight {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.budgetAmount {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.budgetForm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-}
-
-.budgetForm input {
-  flex: 1;
-  min-width: 90px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-button);
-  padding: var(--space-2) var(--space-3);
-  font-size: 13px;
-  color: var(--ink);
-}
-
-/* --- details --- */
-.details {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-5);
-}
-
-.detailsSummary {
+/* 追加の入口: 幅いっぱいの枠付きボタン(小さな文字リンクにしない) */
+.addRow {
+  margin-top: var(--space-4);
+  min-height: 48px;
+  width: 100%;
+  border: 1.5px solid var(--accent);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
+}
+
+/* --- 折りたたみ(詳細・管理) --- */
+.fold {
+  border-top: 1px solid var(--line);
+}
+
+.foldSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  font-size: 17px;
   font-weight: 600;
-  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.foldSummary::-webkit-details-marker {
+  display: none;
+}
+
+.foldSummary::after {
+  content: "›";
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.fold[open] > .foldSummary::after {
+  content: "⌄";
 }
 
 .fieldList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  margin-top: var(--space-4);
+  gap: var(--space-6);
+  padding-bottom: var(--space-4);
 }
 
 .fieldLabel {
-  display: block;
-  font-size: 11px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .fieldValue {
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
+  font-size: 17px;
   white-space: pre-wrap;
 }
 
-/* --- 管理セクション(admin/officer、デザイン対象外の追加機能) --- */
+.budgetHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.budgetTotal,
+.amount {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.budgetForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.budgetForm input {
+  flex: 1;
+  min-width: 120px;
+}
+
 .manageSection {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  padding-bottom: var(--space-4);
 }
