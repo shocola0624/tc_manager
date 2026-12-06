@@ -208,7 +208,6 @@ export function ItemsPage() {
                       key={item.item_id}
                       className={styles.row}
                       style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
-                      onClick={canEditItem(item, user) ? () => navigate(`/items/${item.item_id}/edit`) : undefined}
                     >
                       <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
@@ -218,6 +217,15 @@ export function ItemsPage() {
                         </div>
                       </div>
                       <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
+                      {canEditItem(item, user) && (
+                        <button
+                          type="button"
+                          className={styles.editButton}
+                          onClick={() => navigate(`/items/${item.item_id}/edit`)}
+                        >
+                          {t("items.editButton")}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -242,7 +250,6 @@ export function ItemsPage() {
                       key={item.item_id}
                       className={styles.row}
                       style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
-                      onClick={canEditItem(item, user) ? () => navigate(`/items/${item.item_id}/edit`) : undefined}
                     >
                       <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
@@ -251,6 +258,15 @@ export function ItemsPage() {
                         </div>
                       </div>
                       <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
+                      {canEditItem(item, user) && (
+                        <button
+                          type="button"
+                          className={styles.editButton}
+                          onClick={() => navigate(`/items/${item.item_id}/edit`)}
+                        >
+                          {t("items.editButton")}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
