@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCreateBudgetItem, useSaveShoppingPreset, useShoppingPresets } from "../api/hooks";
+import { NEW_ACTIVITY, loadStaged, newStagedId, saveStaged } from "../activities/stagedDraft";
 import { useAuth } from "../auth/AuthProvider";
 import { canManageActivities } from "../activities/permissions";
 import { Button } from "../components/Button";
@@ -46,8 +47,9 @@ export function ShoppingAddPage() {
   if (!activityId || !user) return null;
   if (presetsQuery.isPending) return <p>{t("common.loading")}</p>;
 
-  const canSavePreset = canManageActivities(user);
-  const backTo = `/activities/${activityId}`;
+  const isNew = activityId === NEW_ACTIVITY;
+  const canSavePreset = canManageActivities(user) && !isNew;
+  const backTo = isNew ? "/activities/new" : `/activities/${activityId}`;
   const customValid = custom !== null && custom.label.trim() !== "";
   const total =
     presets.reduce((sum, p) => sum + (counts[p.preset_id] ?? 0) * p.unit_price_jpy, 0) +
@@ -60,6 +62,27 @@ export function ShoppingAddPage() {
 
   async function handleSubmit() {
     setError(false);
+    if (isNew) {
+      // 活動日の保存前: 下書きに足しておき、保存と同時に作る
+      const staged = loadStaged(user!.discord_user_id);
+      const add = (label: string, unitPrice: number, quantity: number) =>
+        staged.shopping.push({
+          id: newStagedId(),
+          label,
+          unitPrice,
+          quantity,
+          purchased: alreadyBought,
+          assigneeId: user!.discord_user_id,
+        });
+      for (const p of presets) {
+        const quantity = counts[p.preset_id] ?? 0;
+        if (quantity > 0) add(p.label, p.unit_price_jpy, quantity);
+      }
+      if (custom && customValid) add(custom.label.trim(), custom.unitPrice, custom.quantity);
+      saveStaged(user!.discord_user_id, staged);
+      navigate(backTo, { replace: true });
+      return;
+    }
     try {
       for (const p of presets) {
         const quantity = counts[p.preset_id] ?? 0;

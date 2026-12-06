@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useActivities, useCreateTask, useSaveTaskPreset, useTaskPresets } from "../api/hooks";
 import { combineDateAndTimeToJstIso, shiftDate, splitJstIso } from "../activities/dateTime";
 import { canManageActivities } from "../activities/permissions";
+import { NEW_ACTIVITY, loadDraftBasics, loadStaged, newStagedId, saveStaged } from "../activities/stagedDraft";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { DetailHeader } from "../components/DetailHeader";
@@ -44,17 +45,21 @@ export function TaskAddPage() {
     () => (presetsQuery.data?.data ?? []).filter((p) => p.is_active),
     [presetsQuery.data],
   );
-  const activity = (activitiesQuery.data?.data ?? []).find((a) => a.activity_id === activityId);
+  const isNew = activityId === NEW_ACTIVITY;
+  const found = (activitiesQuery.data?.data ?? []).find((a) => a.activity_id === activityId);
 
   if (!activityId || !user) return null;
   if (presetsQuery.isPending || activitiesQuery.isPending) return <p>{t("common.loading")}</p>;
+  // 新規の活動日は、保存前なのでフォームの下書きから日付とタイトルを借りる
+  const basics = isNew ? loadDraftBasics(user.discord_user_id) : null;
+  const activity = isNew ? { title: basics?.title || t("activities.modalAddTitle"), starts_at: "" } : found;
   if (!activity) return null;
 
-  const activityDate = splitJstIso(activity.starts_at).date;
-  const backTo = `/activities/${activityId}`;
+  const activityDate = isNew ? (basics?.date ?? "") : splitJstIso(found!.starts_at).date;
+  const backTo = isNew ? "/activities/new" : `/activities/${activityId}`;
   const customValid = custom !== null && custom.title.trim() !== "";
   const count = picked.size + (customValid ? 1 : 0);
-  const canSavePreset = canManageActivities(user);
+  const canSavePreset = canManageActivities(user) && !isNew;
 
   function toggle(id: string) {
     setPicked((prev) => {
@@ -71,6 +76,33 @@ export function TaskAddPage() {
 
   async function handleSubmit() {
     setError(false);
+    if (isNew) {
+      const staged = loadStaged(user!.discord_user_id);
+      for (const p of presets) {
+        if (!picked.has(p.preset_id)) continue;
+        staged.tasks.push({
+          id: newStagedId(),
+          title: p.title,
+          offsetDays: p.due_offset_days,
+          dueDate: null,
+          time: p.due_time || "12:00",
+          assigneeId: p.assignee_id,
+        });
+      }
+      if (custom && customValid) {
+        staged.tasks.push({
+          id: newStagedId(),
+          title: custom.title.trim(),
+          offsetDays: null,
+          dueDate: custom.withDeadline ? custom.date : null,
+          time: custom.time || "12:00",
+          assigneeId: custom.assigneeId,
+        });
+      }
+      saveStaged(user!.discord_user_id, staged);
+      navigate(backTo, { replace: true });
+      return;
+    }
     const base = { description: "", visibility: "member" as const, related_activity_id: activityId!, reminder_offsets: "" };
     try {
       for (const p of presets) {

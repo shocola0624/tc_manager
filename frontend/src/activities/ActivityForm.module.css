@@ -39,3 +39,89 @@
   font-size: 15px;
   margin-top: var(--space-3);
 }
+
+/* 概要・備考(枠なしの書き込み欄) */
+.description {
+  width: 100%;
+  min-height: 64px;
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  resize: none;
+}
+
+.targetHeading {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: 17px;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.check {
+  min-height: 44px;
+  padding: 0 var(--space-4) 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.checkMark {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 14px;
+}
+
+.checkOn {
+  border: 2px solid var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.checkOn .checkMark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.targetInput {
+  width: 100%;
+  margin-top: var(--space-3);
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
