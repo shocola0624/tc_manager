@@ -7,10 +7,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-button);
-  padding: var(--space-2);
-  background: var(--surface);
+  border-bottom: 2px solid var(--line);
+  padding: var(--space-2) 2px;
 }
 
 .chip {
@@ -20,7 +18,7 @@
   background: var(--bg);
   border-radius: var(--radius-pill);
   padding: 4px var(--space-2);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -31,7 +29,7 @@
   border: none;
   color: var(--muted);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1;
   padding: 0;
 }
@@ -41,7 +39,7 @@
   min-width: 100px;
   border: none;
   padding: var(--space-1) var(--space-2);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .input:focus {
@@ -74,7 +72,7 @@
   border: none;
   text-align: left;
   padding: var(--space-2) var(--space-3);
-  font-size: 13px;
+  font-size: 16px;
   color: var(--ink);
   cursor: pointer;
   border-radius: var(--radius-button);

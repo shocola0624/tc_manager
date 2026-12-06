@@ -1,11 +1,12 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   useActivities,
   useAddAssignment,
   useAnnounceActivity,
   useAttendance,
   useBudgetItems,
+  useTasks,
   useConfirmActivity,
   useCreateBudgetItem,
   useCurrentAssignments,
@@ -18,8 +19,11 @@ import {
 import type { AssignmentSlot, AttendanceStatus, Item } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { ItemsIcon, TasksIcon } from "../components/icons";
 import { DetailHeader } from "../components/DetailHeader";
 import { Modal } from "../components/Modal";
+import { TaskForm } from "../tasks/TaskForm";
+import { isTaskOverdue } from "../tasks/overdue";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import { ActivityForm } from "./ActivityForm";
@@ -39,6 +43,7 @@ export function ActivityDetailPage() {
   const assignmentsQuery = useCurrentAssignments();
   const itemsQuery = useItems();
   const budgetItemsQuery = useBudgetItems();
+  const tasksQuery = useTasks();
   const { nameById, activeUsers, isPending: usersPending } = useUserDirectory();
 
   const setAttendance = useSetAttendance();
@@ -52,6 +57,7 @@ export function ActivityDetailPage() {
 
   const [isChangingAnswer, setIsChangingAnswer] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isAddingTask, setIsAddingTask] = useState(false);
   const [budgetLabel, setBudgetLabel] = useState("");
   const [budgetAmount, setBudgetAmount] = useState(0);
 
@@ -180,13 +186,19 @@ export function ActivityDetailPage() {
     );
   }
 
+  const relatedTasks = (tasksQuery.data?.data ?? [])
+    .filter((task) => task.is_active && task.related_activity_id === activity.activity_id)
+    .sort((a, b) => a.due_at.localeCompare(b.due_at));
+  const now = new Date();
+
   return (
     <>
-      <DetailHeader label={t("activities.detailLabel")} fallbackTo="/activities" />
+      <DetailHeader label={t("nav.activities")} fallbackTo="/activities" />
       <main>
         <div className={styles.stack}>
           <div className={styles.headerBlock}>
-            <div className={styles.dateTime}>
+            <h1 className={styles.title}>{activity.title}</h1>
+            <div className={styles.sub}>
               {formatDateTime(activity.starts_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
               {formatDateTime(activity.starts_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
               {"–"}
@@ -195,95 +207,72 @@ export function ActivityDetailPage() {
                 minute: "2-digit",
                 hourCycle: "h23",
               })}
+              {activity.location ? ` ・ ${activity.location}` : ""}
             </div>
-            <h1 className={styles.title}>{activity.title}</h1>
-            {activity.location && <div className={styles.location}>{activity.location}</div>}
           </div>
+
+          {activity.description && <p className={styles.description}>{activity.description}</p>}
 
           <details className={styles.tallyDetails}>
             <summary className={styles.tallySummary}>
-              <div className={styles.tallyGroup}>
-                <span className={styles.tallyItem}>
-                  {t("activities.tallyAttending")}
-                  <b className={styles.tallyAttending}>{attendingCount}</b>
-                </span>
-                <span className={styles.tallyItem}>
-                  {t("activities.tallyAbsent")}
-                  <b>{absentCount}</b>
-                </span>
-                <span className={styles.tallyItem}>
-                  {t("activities.tallyUndecided")}
-                  <b>{undecidedCount}</b>
-                </span>
-              </div>
-              <div className={styles.statusBadge}>
-                <span
-                  className={`${styles.dot} ${
-                    showRsvpButtons
-                      ? styles.dotWarn
-                      : myStatus === "attending"
-                        ? styles.dotPositive
-                        : styles.dotMuted
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className={styles.statusText}>
-                  {showRsvpButtons
-                    ? t("home.unanswered")
-                    : t(myStatus === "attending" ? "home.attendingAnswered" : "home.absentAnswered")}
-                </span>
-              </div>
+              <span className={styles.tallyItem}>
+                <b className={styles.tallyYes}>{attendingCount}</b>
+                {t("activities.tallyAttending")}
+              </span>
+              <span className={styles.tallyItem}>
+                <b>{absentCount}</b>
+                {t("activities.tallyAbsent")}
+              </span>
+              <span className={styles.tallyItem}>
+                <b className={styles.tallyTodo}>{undecidedCount}</b>
+                {t("activities.tallyUndecided")}
+              </span>
             </summary>
             <div className={styles.attendeeBreakdown}>
-              <div className={styles.attendeeGroup}>
-                <span className={styles.attendeeGroupLabel}>{t("activities.tallyAttending")}</span>
-                <p className={styles.attendeeGroupList}>{attendeeNames.join("、") || "—"}</p>
+              <div>
+                <span className={styles.fieldLabel}>{t("activities.tallyAttending")}</span>
+                <p className={styles.fieldValue}>{attendeeNames.join("、") || "—"}</p>
               </div>
-              <div className={styles.attendeeGroup}>
-                <span className={styles.attendeeGroupLabel}>{t("activities.tallyAbsent")}</span>
-                <p className={styles.attendeeGroupList}>{absentNames.join("、") || "—"}</p>
+              <div>
+                <span className={styles.fieldLabel}>{t("activities.tallyAbsent")}</span>
+                <p className={styles.fieldValue}>{absentNames.join("、") || "—"}</p>
               </div>
-              <div className={styles.attendeeGroup}>
-                <span className={styles.attendeeGroupLabel}>{t("activities.tallyUndecided")}</span>
-                <p className={styles.attendeeGroupList}>{undecidedNames.join("、") || "—"}</p>
+              <div>
+                <span className={styles.fieldLabel}>{t("activities.tallyUndecided")}</span>
+                <p className={styles.fieldValue}>{undecidedNames.join("、") || "—"}</p>
               </div>
             </div>
           </details>
 
-          {showRsvpButtons ? (
-            <div className={styles.rsvpActions}>
-              <Button
-                variant="primary"
-                disabled={setAttendance.isPending}
-                onClick={() => handleSetAttendance("attending")}
-              >
-                {t("home.rsvpAttend")}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={setAttendance.isPending}
-                onClick={() => handleSetAttendance("absent")}
-              >
-                {t("home.rsvpAbsent")}
-              </Button>
-            </div>
-          ) : (
-            <div className={styles.rsvpActions}>
-              <Button variant="secondary" onClick={() => setIsChangingAnswer(true)}>
-                {t("home.changeAnswer")}
-              </Button>
-            </div>
-          )}
-
-          <div className={styles.card}>
-            <div className={styles.readinessHeaderRow}>
-              <span className={styles.readinessTitle}>{t("assignments.readinessTitle")}</span>
-              {unassignedSlots.length > 0 && (
-                <span className={styles.unassignedCount}>
-                  {t("assignments.unassignedCount", { count: unassignedSlots.length })}
+          <div className={styles.meRow}>
+            <span>{t("activities.yourAttendance")}</span>
+            {showRsvpButtons ? (
+              <div className={styles.answerButtons}>
+                <Button variant="primary" disabled={setAttendance.isPending} onClick={() => handleSetAttendance("attending")}>
+                  {t("home.answerAttend")}
+                </Button>
+                <Button variant="secondary" disabled={setAttendance.isPending} onClick={() => handleSetAttendance("absent")}>
+                  {t("home.answerAbsent")}
+                </Button>
+              </div>
+            ) : (
+              <button type="button" className={styles.answered} onClick={() => setIsChangingAnswer(true)} aria-label={t("home.changeAnswer")}>
+                <span className={myStatus === "attending" ? styles.answeredYes : styles.answeredNo}>
+                  {myStatus === "attending" ? t("home.answerAttend") : t("home.answerAbsent")}
                 </span>
+                <span className={styles.change}>{t("home.changeAnswer")}</span>
+              </button>
+            )}
+          </div>
+
+          <section className={styles.section}>
+            <h2 className={`${styles.band} ${styles.bandBlue}`}>
+              <ItemsIcon className={styles.bandIcon} />
+              {t("assignments.readinessTitle")}
+              {unassignedSlots.length > 0 && (
+                <span className={styles.bandBadge}>{t("assignments.unassignedCount", { count: unassignedSlots.length })}</span>
               )}
-            </div>
+            </h2>
 
             {addedCountsByCategory.size > 0 && (
               <div className={styles.categoryCounts}>
@@ -305,136 +294,134 @@ export function ActivityDetailPage() {
                     })
                   : t("assignments.clubroomNote");
               return (
-                <div
-                  key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`}
-                  className={`${styles.itemRow} ${slot.assignee_id !== null ? styles.itemRowAssigned : ""}`}
-                >
-                  <div className={styles.itemInfo}>
-                    <span className={styles.itemName}>
+                <div key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`} className={styles.row}>
+                  <div className={styles.rowMain}>
+                    <span className={styles.rowTitle}>
                       {name}
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
                     </span>
-                    {item && (
-                      <span className={styles.itemMeta}>
-                        {item.maker} · {t(`categories.${item.category}`)}
-                      </span>
-                    )}
-                    <span className={styles.itemNote}>{note}</span>
+                    <span className={styles.rowSub}>
+                      {item ? `${item.maker} · ${t(`categories.${item.category}`)} · ` : ""}
+                      {note}
+                    </span>
                   </div>
-                  <Button
-                    variant="text"
-                    disabled={removeAssignment.isPending}
-                    onClick={() => handleRemove(slot)}
-                  >
+                  <Button variant="text" disabled={removeAssignment.isPending} onClick={() => handleRemove(slot)}>
                     {t("assignments.removeButton")}
                   </Button>
                 </div>
               );
             })}
 
-            {unassignedSlots.length > 0 && (
-              <>
-                <div className={styles.unassignedDivider}>{t("assignments.unassignedSectionLabel")}</div>
-                {unassignedSlots.map((slot) => {
-                  const item = slot.item_id ? itemsById.get(slot.item_id) : undefined;
-                  const name = item ? item.name : (slot.custom_name ?? "");
-                  return (
-                    <div
-                      key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`}
-                      className={styles.unassignedRow}
-                    >
-                      <div className={styles.itemInfo}>
-                        <span className={styles.itemName}>
+            {unassignedSlots.map((slot) => {
+              const item = slot.item_id ? itemsById.get(slot.item_id) : undefined;
+              const name = item ? item.name : (slot.custom_name ?? "");
+              return (
+                <div key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`} className={styles.row}>
+                  <div className={styles.rowMain}>
+                    <span className={styles.rowTitle}>
                       {name}
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
                     </span>
-                        {item && (
-                          <span className={styles.itemMeta}>
-                            {item.maker} · {t(`categories.${item.category}`)}
-                          </span>
-                        )}
-                        <span className={styles.unassignedNote}>{t("assignments.unassignedSectionLabel")}</span>
-                      </div>
-                      <Button variant="warn" disabled={addAssignment.isPending} onClick={() => handleClaim(slot)}>
-                        {t("assignments.claimButton")}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-
-            <div className={styles.addItemButtonRow}>
-              <Button variant="cta" onClick={() => navigate(`/activities/${activity.activity_id}/select-item`)}>
-                {t("assignments.addItemButton")}
-              </Button>
-            </div>
-          </div>
-
-          <div className={styles.section}>
-            <div className={styles.sectionHeaderRow}>
-              <span className={styles.sectionTitle}>{t("budgetItems.title")}</span>
-              <span className={styles.budgetTotal}>
-                {t("budgetItems.total", { amount: budgetTotal.toLocaleString("ja-JP") })}
-              </span>
-            </div>
-
-            {budgetItemsForActivity.length === 0 ? (
-              <p className={styles.itemNote}>{t("budgetItems.empty")}</p>
-            ) : (
-              budgetItemsForActivity.map((budgetItem) => (
-                <div key={budgetItem.budget_item_id} className={styles.budgetRow}>
-                  <span className={styles.itemName}>{budgetItem.label}</span>
-                  <div className={styles.budgetRowRight}>
-                    <span className={styles.budgetAmount}>
-                      {t("budgetItems.amount", { amount: budgetItem.amount_jpy.toLocaleString("ja-JP") })}
+                    <span className={`${styles.rowSub} ${styles.rowSubWarn}`}>
+                      {item ? `${item.maker} · ${t(`categories.${item.category}`)} · ` : ""}
+                      {t("assignments.unassignedSectionLabel")}
                     </span>
-                    {canManage && (
-                      <Button
-                        variant="text"
-                        disabled={deleteBudgetItem.isPending}
-                        onClick={() => deleteBudgetItem.mutate(budgetItem.budget_item_id)}
-                      >
-                        {t("assignments.removeButton")}
-                      </Button>
-                    )}
                   </div>
+                  <Button variant="primary" disabled={addAssignment.isPending} onClick={() => handleClaim(slot)}>
+                    {t("assignments.claimButton")}
+                  </Button>
                 </div>
-              ))
-            )}
+              );
+            })}
 
-            {canManage && (
-              <form className={styles.budgetForm} onSubmit={handleAddBudgetItem}>
-                <input
-                  value={budgetLabel}
-                  onChange={(event) => setBudgetLabel(event.target.value)}
-                  placeholder={t("budgetItems.labelPlaceholder")}
-                  required
-                  minLength={1}
-                />
-                <input
-                  type="number"
-                  value={budgetAmount}
-                  onChange={(event) => setBudgetAmount(Number(event.target.value))}
-                  placeholder={t("budgetItems.amountPlaceholder")}
-                  required
-                />
-                <Button type="submit" variant="secondary" disabled={createBudgetItem.isPending}>
-                  {t("budgetItems.addButton")}
-                </Button>
-              </form>
-            )}
-          </div>
+            <button
+              type="button"
+              className={styles.addRow}
+              onClick={() => navigate(`/activities/${activity.activity_id}/select-item`)}
+            >
+              ＋ {t("assignments.addItemButton")}
+            </button>
+          </section>
 
-          <details className={styles.details}>
-            <summary className={styles.detailsSummary}>{t("activities.detailsToggle")}</summary>
+          <section className={styles.section}>
+            <h2 className={`${styles.band} ${styles.bandOrange}`}>
+              <TasksIcon className={styles.bandIcon} />
+              {t("activities.relatedTasksTitle")}
+            </h2>
+            {relatedTasks.map((task) => (
+              <Link key={task.task_id} to="/tasks" className={styles.row}>
+                <span
+                  className={`${styles.circle} ${task.status === "done" ? styles.circleDone : ""}`}
+                  aria-hidden="true"
+                />
+                <div className={styles.rowMain}>
+                  <span className={`${styles.rowTitle} ${task.status === "done" ? styles.rowDone : ""}`}>{task.title}</span>
+                  <span className={`${styles.rowSub} ${isTaskOverdue(task, now) ? styles.rowSubWarn : ""}`}>
+                    {isTaskOverdue(task, now) ? `${t("home.taskOverdue")} ` : ""}
+                    {formatDateTime(task.due_at, { month: "numeric", day: "numeric", weekday: "short" })}{" "}
+                    {formatDateTime(task.due_at, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                  </span>
+                </div>
+              </Link>
+            ))}
+            <button type="button" className={styles.addRow} onClick={() => setIsAddingTask(true)}>
+              ＋ {t("activities.addRelatedTask")}
+            </button>
+          </section>
+
+          <details className={styles.fold}>
+            <summary className={styles.foldSummary}>{t("activities.detailsToggle")}</summary>
             <div className={styles.fieldList}>
-              {activity.description && (
-                <div>
-                  <span className={styles.fieldLabel}>{t("activities.detailDescriptionLabel")}</span>
-                  <p className={styles.fieldValue}>{activity.description}</p>
+              <div>
+                <div className={styles.budgetHeader}>
+                  <span className={styles.fieldLabel}>{t("budgetItems.title")}</span>
+                  <span className={styles.budgetTotal}>
+                    {t("budgetItems.total", { amount: budgetTotal.toLocaleString("ja-JP") })}
+                  </span>
                 </div>
-              )}
+                {budgetItemsForActivity.length === 0 ? (
+                  <p className={styles.fieldValue}>{t("budgetItems.empty")}</p>
+                ) : (
+                  budgetItemsForActivity.map((budgetItem) => (
+                    <div key={budgetItem.budget_item_id} className={styles.row}>
+                      <span className={`${styles.rowMain} ${styles.rowTitle}`}>{budgetItem.label}</span>
+                      <span className={styles.amount}>
+                        {t("budgetItems.amount", { amount: budgetItem.amount_jpy.toLocaleString("ja-JP") })}
+                      </span>
+                      {canManage && (
+                        <Button
+                          variant="text"
+                          disabled={deleteBudgetItem.isPending}
+                          onClick={() => deleteBudgetItem.mutate(budgetItem.budget_item_id)}
+                        >
+                          {t("assignments.removeButton")}
+                        </Button>
+                      )}
+                    </div>
+                  ))
+                )}
+                {canManage && (
+                  <form className={styles.budgetForm} onSubmit={handleAddBudgetItem}>
+                    <input
+                      value={budgetLabel}
+                      onChange={(event) => setBudgetLabel(event.target.value)}
+                      placeholder={t("budgetItems.labelPlaceholder")}
+                      required
+                      minLength={1}
+                    />
+                    <input
+                      type="number"
+                      value={budgetAmount}
+                      onChange={(event) => setBudgetAmount(Number(event.target.value))}
+                      placeholder={t("budgetItems.amountPlaceholder")}
+                      required
+                    />
+                    <Button type="submit" variant="secondary" disabled={createBudgetItem.isPending}>
+                      {t("budgetItems.addButton")}
+                    </Button>
+                  </form>
+                )}
+              </div>
               {activity.target && (
                 <div>
                   <span className={styles.fieldLabel}>{t("activities.detailTargetLabel")}</span>
@@ -461,8 +448,8 @@ export function ActivityDetailPage() {
           </details>
 
           {canManage && (
-            <details className={styles.details}>
-              <summary className={styles.detailsSummary}>{t("activities.manageSectionLabel")}</summary>
+            <details className={styles.fold}>
+              <summary className={styles.foldSummary}>{t("activities.manageSectionLabel")}</summary>
               <div className={styles.manageSection}>
                 <Button variant="secondary" onClick={() => setIsEditing(true)}>
                   {t("activities.editButton")}
@@ -472,9 +459,7 @@ export function ActivityDetailPage() {
                   disabled={announceActivity.isPending}
                   onClick={() => announceActivity.mutate(activity.activity_id)}
                 >
-                  {activity.announce_message_id
-                    ? t("activities.reannounceButton")
-                    : t("activities.announceButton")}
+                  {activity.announce_message_id ? t("activities.reannounceButton") : t("activities.announceButton")}
                 </Button>
                 <Button
                   variant="secondary"
@@ -500,6 +485,18 @@ export function ActivityDetailPage() {
                 currentUserId={user.discord_user_id}
                 activeUsers={activeUsers}
                 onDone={() => setIsEditing(false)}
+              />
+            </Modal>
+          )}
+
+          {isAddingTask && (
+            <Modal title={t("tasks.modalAddTitle")} onClose={() => setIsAddingTask(false)}>
+              <TaskForm
+                mode="create"
+                currentUser={user}
+                activeUsers={activeUsers}
+                initialRelatedActivityId={activity.activity_id}
+                onDone={() => setIsAddingTask(false)}
               />
             </Modal>
           )}

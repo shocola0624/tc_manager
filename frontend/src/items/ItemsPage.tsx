@@ -5,7 +5,8 @@ import { CIRCLE_OWNER_ID } from "../api/types";
 import type { Category, Item, Storage } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
-import { DetailHeader } from "../components/DetailHeader";
+import { PageHeader } from "../components/PageHeader";
+import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n/useI18n";
@@ -131,28 +132,26 @@ export function ItemsPage() {
 
   return (
     <>
-      <DetailHeader label={t("items.title")} fallbackTo="/" />
       <main>
+        <PageHeader
+          title={t("nav.items")}
+          action={
+            <Button variant="cta" onClick={() => navigate("/items/add")}>
+              {t("items.addButton")}
+            </Button>
+          }
+        />
         {itemsQuery.data && <InvalidRowsWarning invalidRows={itemsQuery.data.invalid_rows} />}
 
-        <div className={styles.toolbar}>
-          <div className={styles.viewToggle} role="group" aria-label={t("items.viewLabel")}>
-            {(["byOwner", "byItem"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={view === mode}
-                className={`${styles.viewButton} ${view === mode ? styles.viewButtonActive : ""}`}
-                onClick={() => setView(mode)}
-              >
-                {t(`items.view.${mode}`)}
-              </button>
-            ))}
-          </div>
-          <Button variant="cta" className={styles.addDesktop} onClick={() => navigate("/items/add")}>
-            {t("items.addButton")}
-          </Button>
-        </div>
+        <Segmented
+          ariaLabel={t("items.viewLabel")}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "byOwner", label: t("items.view.byOwner") },
+            { value: "byItem", label: t("items.view.byItem") },
+          ]}
+        />
 
         <div className={styles.toolbar}>
           <div className={styles.chips} role="group" aria-label={t("items.filterCategory")}>
@@ -197,6 +196,7 @@ export function ItemsPage() {
             <label>
               <span className={styles.srOnly}>{t("items.filterStorage")}</span>
               <select
+                className={styles.select}
                 value={storageFilter}
                 onChange={(event) => setStorageFilter(event.target.value as Storage | "all")}
               >
@@ -210,7 +210,7 @@ export function ItemsPage() {
             </label>
             <label>
               <span className={styles.srOnly}>{t("items.filterOwner")}</span>
-              <select value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)}>
+              <select className={styles.select} value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)}>
                 <option value="all">{t("items.filterOwner")}</option>
                 {ownerOptions.map((ownerId) => (
                   <option key={ownerId} value={ownerId}>
@@ -249,7 +249,7 @@ export function ItemsPage() {
                       className={styles.row}
                       style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
                     >
-                      <div className={styles.bar} />
+                      <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
                         <div className={styles.name}>
                           {item.name}
@@ -288,7 +288,7 @@ export function ItemsPage() {
                       className={styles.row}
                       style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
                     >
-                      <div className={styles.bar} />
+                      <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
                         <div className={styles.name}>
                           <span className={styles.ownerTag}>
@@ -314,9 +314,6 @@ export function ItemsPage() {
           </div>
         )}
 
-        <Button variant="cta" className={styles.addMobile} onClick={() => navigate("/items/add")}>
-          {t("items.addButton")}
-        </Button>
       </main>
 
       {modal && (
