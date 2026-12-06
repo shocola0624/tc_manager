@@ -49,11 +49,12 @@ export function ItemAddPage() {
   const [selected, setSelected] = useState<Map<string, Selection>>(new Map());
   const [newEntries, setNewEntries] = useState<NewEntry[]>([]);
   const [draft, setDraft] = useState<ItemBulkEntry | null>(null);
-  const [ownAsCircle, setOwnAsCircle] = useState(false);
+  // 選び終わったあと、サークル/自分のどちらの持ち物かを聞く段階(権限があるときだけ)
+  const [askingOwner, setAskingOwner] = useState(false);
   const [nextLocalId, setNextLocalId] = useState(1);
 
   const canChooseCircle = user ? canSetOwnerCircle(user) : false;
-  const defaultStorage: Storage = ownAsCircle ? "clubroom" : "owner";
+  const defaultStorage: Storage = "owner";
 
   const activeItems = useMemo(
     () => (itemsQuery.data?.data ?? []).filter((item) => item.is_active),
@@ -61,26 +62,25 @@ export function ItemAddPage() {
   );
   const groups = useMemo(() => groupItems(activeItems), [activeItems]);
 
-  // すでに自分(または選択中の所有者)が持っている行。選択時に「加算される」ことを示す。
-  const targetOwnerId = ownAsCircle ? CIRCLE_OWNER_ID : user?.discord_user_id;
-  const ownedQuantity = (key: string, storage: Storage): number =>
-    groups
-      .find((g) => g.key === key)
-      ?.rows.filter((row) => row.owner_id === targetOwnerId && row.storage === storage)
-      .reduce((sum, row) => sum + row.quantity, 0) ?? 0;
 
   const visibleGroups = useMemo(() => {
     const query = normalizeText(search);
     return groups.filter((g) => {
-      if (categoryFilter !== "all" && g.category !== categoryFilter) return false;
-      if (query && !normalizeText(`${g.name} ${g.maker}`).includes(query)) return false;
+      if (categoryFilter !== "all" && g.category !== categoryFilter)
+        return false;
+      if (query && !normalizeText(`${g.name} ${g.maker}`).includes(query))
+        return false;
       return true;
     });
   }, [groups, search, categoryFilter]);
-  const sections = useMemo(() => groupsByCategory(visibleGroups), [visibleGroups]);
+  const sections = useMemo(
+    () => groupsByCategory(visibleGroups),
+    [visibleGroups],
+  );
 
   const trimmedSearch = search.trim();
-  const canOfferNew = trimmedSearch !== "" && visibleGroups.length === 0 && draft === null;
+  const canOfferNew =
+    trimmedSearch !== "" && visibleGroups.length === 0 && draft === null;
 
   if (itemsQuery.isPending || !user) {
     return <p>{t("common.loading")}</p>;
@@ -117,7 +117,10 @@ export function ItemAddPage() {
   function commitDraft(event: FormEvent) {
     event.preventDefault();
     if (!draft) return;
-    setNewEntries((prev) => [...prev, { ...draft, name: draft.name.trim(), localId: nextLocalId }]);
+    setNewEntries((prev) => [
+      ...prev,
+      { ...draft, name: draft.name.trim(), localId: nextLocalId },
+    ]);
     setNextLocalId((n) => n + 1);
     setDraft(null);
     setSearch("");
@@ -125,7 +128,7 @@ export function ItemAddPage() {
 
   const totalCount = selected.size + newEntries.length;
 
-  function handleSubmit() {
+  function handleSubmit(asCircle: boolean) {
     const fromCatalog: ItemBulkEntry[] = [];
     for (const [key, selection] of selected) {
       const group = groups.find((g) => g.key === key);
@@ -150,9 +153,47 @@ export function ItemAddPage() {
     createBulk.mutate(
       {
         items: [...fromCatalog, ...fromNew],
-        owner_id: ownAsCircle ? CIRCLE_OWNER_ID : undefined,
+        owner_id: asCircle ? CIRCLE_OWNER_ID : undefined,
       },
       { onSuccess: () => navigate("/items") },
+    );
+  }
+
+  if (askingOwner) {
+    return (
+      <>
+        <main>
+          <button
+            type="button"
+            className={styles.ownerBack}
+            onClick={() => setAskingOwner(false)}
+          >
+            ‹ {t("items.backToPick")}
+          </button>
+          <h1 className={styles.ownerTitle}>{t("items.ownerPageTitle")}</h1>
+          <div className={styles.ownerChoices}>
+            <button
+              type="button"
+              disabled={createBulk.isPending}
+              onClick={() => handleSubmit(false)}
+            >
+              {t("items.ownerMine")}
+            </button>
+            <button
+              type="button"
+              disabled={createBulk.isPending}
+              onClick={() => handleSubmit(true)}
+            >
+              {t("items.ownerCircleChoice")}
+            </button>
+          </div>
+          {createBulk.error && (
+            <p role="alert" className={styles.error}>
+              {t(`errors.${createBulk.error.code}`)}
+            </p>
+          )}
+        </main>
+      </>
     );
   }
 
@@ -161,17 +202,6 @@ export function ItemAddPage() {
       <DetailHeader label={t("items.addPageTitle")} fallbackTo="/items" />
       <main>
         <div className={styles.stack}>
-          {canChooseCircle && (
-            <label className={styles.circleOption}>
-              <input
-                type="checkbox"
-                checked={ownAsCircle}
-                onChange={(event) => setOwnAsCircle(event.target.checked)}
-              />
-              {t("items.ownerCircle")}
-            </label>
-          )}
-
           <input
             className={styles.search}
             type="search"
@@ -180,7 +210,11 @@ export function ItemAddPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
 
-          <div className={styles.chips} role="group" aria-label={t("items.filterCategory")}>
+          <div
+            className={styles.chips}
+            role="group"
+            aria-label={t("items.filterCategory")}
+          >
             <button
               type="button"
               className={`${styles.chip} ${categoryFilter === "all" ? styles.chipActive : ""}`}
@@ -204,7 +238,9 @@ export function ItemAddPage() {
 
           {newEntries.length > 0 && (
             <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>{t("items.pendingNewTitle")}</h2>
+              <h2 className={styles.sectionTitle}>
+                {t("items.pendingNewTitle")}
+              </h2>
               <ul className={styles.entryList}>
                 {newEntries.map((entry) => (
                   <li key={entry.localId} className={styles.entryRow}>
@@ -214,14 +250,19 @@ export function ItemAddPage() {
                         {entry.maker && <>（{entry.maker}）</>}
                       </span>
                       <span className={styles.entryMeta}>
-                        <CategoryBadge category={entry.category} /> {t(`storage.${entry.storage}`)} ·{" "}
+                        <CategoryBadge category={entry.category} />{" "}
+                        {t(`storage.${entry.storage}`)} ·{" "}
                         {t("items.quantityCount", { count: entry.quantity })}
                       </span>
                     </div>
                     <button
                       type="button"
                       className={styles.removeLink}
-                      onClick={() => setNewEntries((prev) => prev.filter((e) => e.localId !== entry.localId))}
+                      onClick={() =>
+                        setNewEntries((prev) =>
+                          prev.filter((e) => e.localId !== entry.localId),
+                        )
+                      }
                     >
                       {t("items.removeEntry")}
                     </button>
@@ -239,7 +280,9 @@ export function ItemAddPage() {
             <section
               key={category}
               className={styles.section}
-              style={{ "--cat-color": categoryColorVar(category) } as CSSProperties}
+              style={
+                { "--cat-color": categoryColorVar(category) } as CSSProperties
+              }
             >
               <h2 className={styles.sectionTitle}>
                 <CategoryBadge category={category} />
@@ -247,7 +290,6 @@ export function ItemAddPage() {
               <ul className={styles.entryList}>
                 {categoryGroups.map((group) => {
                   const selection = selected.get(group.key);
-                  const already = selection ? ownedQuantity(group.key, selection.storage) : 0;
                   return (
                     <li
                       key={group.key}
@@ -274,28 +316,29 @@ export function ItemAddPage() {
                           <div className={styles.qtyRow}>
                             <QuantityStepper
                               value={selection.quantity}
-                              onChange={(quantity) => updateSelection(group.key, { quantity })}
+                              onChange={(quantity) =>
+                                updateSelection(group.key, { quantity })
+                              }
                               ariaLabel={t("items.formQuantity")}
                             />
-                          </div>
-                          <label>
-                            {t("items.formStorage")}
-                            <select
-                              value={selection.storage}
-                              onChange={(event) =>
-                                updateSelection(group.key, { storage: event.target.value as Storage })
+                            <button
+                              type="button"
+                              className={`${styles.storagePill} ${selection.storage === "clubroom" ? styles.storagePillOn : ""}`}
+                              aria-pressed={selection.storage === "clubroom"}
+                              onClick={() =>
+                                updateSelection(group.key, {
+                                  storage:
+                                    selection.storage === "clubroom"
+                                      ? "owner"
+                                      : "clubroom",
+                                })
                               }
                             >
-                              {STORAGES.map((s) => (
-                                <option key={s} value={s}>
-                                  {t(`storage.${s}`)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          {already > 0 && (
-                            <p className={styles.mergeHint}>{t("items.mergeHint", { count: already })}</p>
-                          )}
+                              {selection.storage === "clubroom"
+                                ? t("items.storageChipClubroom")
+                                : t("items.storageHome")}
+                            </button>
+                          </div>
                         </div>
                       )}
                     </li>
@@ -318,24 +361,38 @@ export function ItemAddPage() {
 
           {draft && (
             <form className={styles.draftForm} onSubmit={commitDraft}>
-              <h2 className={styles.sectionTitle}>{t("items.newItemFormTitle")}</h2>
+              <h2 className={styles.sectionTitle}>
+                {t("items.newItemFormTitle")}
+              </h2>
               <label>
                 {t("items.formName")}
                 <input
                   value={draft.name}
-                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  onChange={(event) =>
+                    setDraft({ ...draft, name: event.target.value })
+                  }
                   required
                 />
               </label>
               <label>
                 {t("items.formMaker")}
-                <input value={draft.maker} onChange={(event) => setDraft({ ...draft, maker: event.target.value })} />
+                <input
+                  value={draft.maker}
+                  onChange={(event) =>
+                    setDraft({ ...draft, maker: event.target.value })
+                  }
+                />
               </label>
               <label>
                 {t("items.formCategory")}
                 <select
                   value={draft.category}
-                  onChange={(event) => setDraft({ ...draft, category: event.target.value as Category })}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      category: event.target.value as Category,
+                    })
+                  }
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -348,7 +405,12 @@ export function ItemAddPage() {
                 {t("items.formStorage")}
                 <select
                   value={draft.storage}
-                  onChange={(event) => setDraft({ ...draft, storage: event.target.value as Storage })}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      storage: event.target.value as Storage,
+                    })
+                  }
                 >
                   {STORAGES.map((s) => (
                     <option key={s} value={s}>
@@ -366,12 +428,26 @@ export function ItemAddPage() {
               </div>
               <label>
                 {t("items.formNote")}
-                <input value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
+                <input
+                  value={draft.note}
+                  onChange={(event) =>
+                    setDraft({ ...draft, note: event.target.value })
+                  }
+                />
               </label>
-              {draft.storage === "other" && <p className={styles.mergeHint}>{t("items.storageOtherHint")}</p>}
+              {draft.storage === "other" && (
+                <p className={styles.mergeHint}>
+                  {t("items.storageOtherHint")}
+                </p>
+              )}
               {draft.name.trim() !== "" &&
-                groups.some((g) => g.key === groupKey(draft.name, draft.maker, draft.category)) && (
-                  <p className={styles.mergeHint}>{t("items.draftExistsHint")}</p>
+                groups.some(
+                  (g) =>
+                    g.key === groupKey(draft.name, draft.maker, draft.category),
+                ) && (
+                  <p className={styles.mergeHint}>
+                    {t("items.draftExistsHint")}
+                  </p>
                 )}
               <div className={styles.draftFooter}>
                 <Button variant="secondary" onClick={() => setDraft(null)}>
@@ -394,7 +470,9 @@ export function ItemAddPage() {
           <Button
             variant="cta"
             disabled={totalCount === 0 || createBulk.isPending}
-            onClick={handleSubmit}
+            onClick={() =>
+              canChooseCircle ? setAskingOwner(true) : handleSubmit(false)
+            }
           >
             {t("items.submitCount", { count: totalCount })}
           </Button>

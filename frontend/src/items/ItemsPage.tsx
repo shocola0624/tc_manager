@@ -153,11 +153,6 @@ export function ItemsPage() {
         </div>
 
         <div className={styles.legendRow}>
-          <div className={styles.legend}>
-            <span className={`${styles.ownerTag} ${styles.toneMine}`}>{t("items.legendMine")}</span>
-            <span className={`${styles.ownerTag} ${styles.toneOther}`}>{t("items.legendOthers")}</span>
-            <span className={`${styles.ownerTag} ${styles.toneClubroom}`}>{t("items.legendClubroom")}</span>
-          </div>
           <div className={styles.secondaryFilters}>
             <label>
               <span className={styles.srOnly}>{t("items.filterStorage")}</span>
@@ -216,7 +211,8 @@ export function ItemsPage() {
                           {item.maker && <>（{item.maker}）</>}
                         </div>
                       </div>
-                      <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
+                                            {item.storage === "clubroom" && <span className={styles.storageChip}>{t("items.storageChipClubroom")}</span>}
+<span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
                       {canEditItem(item, user) && (
                         <button
                           type="button"
@@ -257,7 +253,8 @@ export function ItemsPage() {
                           <span className={ownerTagClass(item.owner_id)}>{ownerLabel(item.owner_id)}</span>
                         </div>
                       </div>
-                      <span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
+                                            {item.storage === "clubroom" && <span className={styles.storageChip}>{t("items.storageChipClubroom")}</span>}
+<span className={styles.quantity}>{t("items.quantityMultiplier", { count: item.quantity })}</span>
                       {canEditItem(item, user) && (
                         <button
                           type="button"
