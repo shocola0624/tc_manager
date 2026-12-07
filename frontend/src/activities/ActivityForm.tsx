@@ -32,6 +32,11 @@ import {
 } from "./stagedDraft";
 import styles from "./ActivityForm.module.css";
 
+/** 新しい活動日の初期値(いつもの活動に合わせている) */
+const DEFAULT_START_TIME = "13:30";
+const DEFAULT_DURATION_MIN = 150;
+const DEFAULT_LOCATION = "滝プラザキッチン";
+
 const DURATION_STEPS = [30, 60, 90, 120, 150, 180, 240, 300, 360];
 
 interface ActivityFormProps {
@@ -150,12 +155,17 @@ export function ActivityForm({
 
   const [title, setTitle] = useState(activity?.title ?? draft?.title ?? "");
   const [date, setDate] = useState(draft?.date ?? initialSplit.date);
-  const [time, setTime] = useState(draft?.time ?? initialSplit.time);
+  const [time, setTime] = useState(
+    draft?.time ||
+      initialSplit.time ||
+      (mode === "create" ? DEFAULT_START_TIME : ""),
+  );
   const [durationMin, setDurationMin] = useState(
-    activity?.duration_min ?? draft?.durationMin ?? 60,
+    activity?.duration_min ?? draft?.durationMin ?? DEFAULT_DURATION_MIN,
   );
   const [location, setLocation] = useState(
-    activity?.location ?? draft?.location ?? "",
+    activity?.location ??
+      (draft?.location || (mode === "create" ? DEFAULT_LOCATION : "")),
   );
   const [ownerId, setOwnerId] = useState(
     activity?.owner_id ?? draft?.ownerId ?? currentUserId,
