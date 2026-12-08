@@ -99,3 +99,28 @@ def test_protected_endpoints_require_authentication(app_module):
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "not_authenticated"
+
+
+def test_every_api_route_requires_login(app_module):
+    """/api/ 配下の全ルートが get_current_user を要求することの監査。
+
+    認証の付け忘れは、サーバーに入っていない人にもデータが見える事故になる
+    (assignments の一覧2本が無認証だったのを、このテストで防ぐ)。
+    """
+    from fastapi.routing import APIRoute
+
+    from auth.dependencies import get_current_user
+
+    def depends_on(dependant, target) -> bool:
+        if dependant.call is target:
+            return True
+        return any(depends_on(sub, target) for sub in dependant.dependencies)
+
+    unprotected = [
+        f"{sorted(route.methods)} {route.path}"
+        for route in app_module.app.routes
+        if isinstance(route, APIRoute)
+        and route.path.startswith("/api/")
+        and not depends_on(route.dependant, get_current_user)
+    ]
+    assert unprotected == []

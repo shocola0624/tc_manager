@@ -16,6 +16,13 @@
     "loginTitle": "ログイン",
     "loginDescription": "Discordアカウントでログインしてください。",
     "loginButton": "Discordでログイン",
+    "loginError": {
+      "not_member": "このアカウントは、サークルのDiscordサーバーに参加していません。参加してから、もう一度ログインしてください。",
+      "inactive": "アカウントが無効化されています。管理者にお問い合わせください。",
+      "access_denied": "ログインが取り消されました。",
+      "oauth_failed": "ログインできませんでした。もう一度お試しください。",
+      "invalid_user_row": "ユーザー情報が不正です。管理者にお問い合わせください。"
+    },
     "registerTitle": "初回登録",
     "registerDescription": "サークルで表示する名前を入力してください。",
     "registerNameLabel": "表示名",
@@ -28,6 +35,8 @@
     "not_authenticated": "ログインが必要です。",
     "registration_incomplete": "登録が完了していません。",
     "inactive_user": "アカウントが無効化されています。",
+    "not_guild_member": "サークルのDiscordサーバーに参加していないため、利用できません。",
+    "discord_unavailable": "Discordに接続できませんでした。しばらくしてからお試しください。",
     "insufficient_role": "この操作を行う権限がありません。",
     "invalid_user_row": "ユーザー情報が不正です。管理者にお問い合わせください。",
     "user_not_found": "ユーザーが見つかりません。",
