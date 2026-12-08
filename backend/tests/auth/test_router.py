@@ -10,7 +10,7 @@ from auth.dependencies import (
     get_signer,
     get_users_repository,
 )
-from auth.discord_client import DiscordUser
+from auth.discord_client import DiscordOAuthError, DiscordUser
 from auth.router import router as auth_router
 from auth.session import SESSION_COOKIE, SessionSigner
 from errors import install_exception_handlers
@@ -327,3 +327,127 @@ def test_update_me_without_session_returns_401(users_repo, auth_settings):
     response = client.patch("/auth/me", json={"name": "Alice", "grade": "26B"})
 
     assert response.status_code == 401
+
+
+class FailingBotClient(FakeBotClient):
+    """Discord への問い合わせが失敗する状態(障害時)を再現する"""
+
+    async def fetch_member_role_ids(self, discord_user_id: str) -> list[str] | None:
+        raise DiscordOAuthError("discord down")
+
+
+class CountingBotClient(FakeBotClient):
+    def __init__(self, role_ids: list[str] | None) -> None:
+        super().__init__(role_ids)
+        self.lookups = 0
+
+    async def fetch_member_role_ids(self, discord_user_id: str) -> list[str] | None:
+        self.lookups += 1
+        return self.role_ids
+
+
+def _callback(client) -> object:
+    state = _login_state(client.get("/auth/discord/login", follow_redirects=False))
+    return client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+
+def test_callback_rejects_user_not_in_guild(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u9", "outsider")), FakeBotClient(None)
+    )
+
+    response = _callback(client)
+
+    assert response.status_code == 302
+    assert "error=not_member" in response.headers["location"]
+    assert "tc_session" not in response.cookies
+    assert "tc_pending_registration" not in response.cookies
+
+
+def test_callback_rejects_registered_user_who_left_the_guild(users_repo, auth_settings):
+    users_repo.append(ACTIVE_USER_ROW)
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient(None)
+    )
+
+    response = _callback(client)
+
+    assert "error=not_member" in response.headers["location"]
+    assert "tc_session" not in response.cookies
+
+
+def test_callback_does_not_let_new_user_register_when_discord_is_unreachable(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FailingBotClient([])
+    )
+
+    response = _callback(client)
+
+    assert "error=oauth_failed" in response.headers["location"]
+    assert "tc_pending_registration" not in response.cookies
+
+
+def test_callback_keeps_registered_user_logged_in_when_discord_is_unreachable(users_repo, auth_settings):
+    users_repo.append(ACTIVE_USER_ROW)
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FailingBotClient([])
+    )
+
+    response = _callback(client)
+
+    assert response.headers["location"] == "http://localhost:5173/"
+    assert "tc_session" in response.cookies
+
+
+def test_register_rejects_user_not_in_guild(users_repo, auth_settings):
+    # 登録待ちの cookie だけを持っている状態を、メンバー確認の通る bot で作ってから、所属を外す
+    bot = FakeBotClient([])
+    client = _build_client(users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), bot)
+    _callback(client)
+    bot.role_ids = None
+
+    response = client.post("/auth/register", json={"name": "Alice"})
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "not_guild_member"
+    assert users_repo.read_all() == []
+
+
+def test_register_fails_closed_when_discord_is_unreachable(users_repo, auth_settings):
+    bot = FakeBotClient([])
+    client = _build_client(users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), bot)
+    _callback(client)
+    failing = FailingBotClient([])
+    client.app.dependency_overrides[get_bot_client] = lambda: failing
+
+    response = client.post("/auth/register", json={"name": "Alice"})
+
+    assert response.status_code == 503
+    assert users_repo.read_all() == []
+
+
+def test_me_rejects_session_of_user_who_left_the_guild(users_repo, auth_settings):
+    users_repo.append(ACTIVE_USER_ROW)
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient(None)
+    )
+    signer = SessionSigner(auth_settings.session_secret_key)
+    client.cookies.set(SESSION_COOKIE.name, signer.sign(SESSION_COOKIE, {"discord_user_id": "u1"}))
+
+    response = client.get("/auth/me")
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "not_guild_member"
+
+
+def test_membership_is_cached_between_requests(users_repo, auth_settings):
+    users_repo.append(ACTIVE_USER_ROW)
+    bot = CountingBotClient([])
+    client = _build_client(users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), bot)
+    signer = SessionSigner(auth_settings.session_secret_key)
+    client.cookies.set(SESSION_COOKIE.name, signer.sign(SESSION_COOKIE, {"discord_user_id": "u1"}))
+
+    assert client.get("/auth/me").status_code == 200
+    assert client.get("/auth/me").status_code == 200
+
+    assert bot.lookups == 1

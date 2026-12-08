@@ -18,6 +18,7 @@ from .dependencies import (
     get_bot_client,
     get_current_user,
     get_oauth_client,
+    ensure_guild_member,
     get_signer,
     get_users_repository,
     resolve_current_user,
@@ -86,9 +87,22 @@ async def callback(
     except DiscordOAuthError:
         return failure("oauth_failed")
 
+    # サーバー(ギルド)に入っていない人は、Discord でログインできても中を見せない。
+    role_ids: list[str] | None = None
+    membership_check_failed = False
+    try:
+        role_ids = await bot_client.fetch_member_role_ids(discord_user.id)
+    except DiscordOAuthError:
+        membership_check_failed = True
+    if not membership_check_failed and role_ids is None:
+        return failure("not_member")
+
     raw_user = find_raw_user(users_repo, discord_user.id)
 
     if raw_user is None or not raw_user.get("registered_at", "").strip():
+        # 新規登録に進めるのは、所属を確認できた人だけ(確認できなければ通さない)
+        if membership_check_failed:
+            return failure("oauth_failed")
         response = RedirectResponse(url=f"{settings.frontend_base_url}/register", status_code=302)
         clear_cookie(response, STATE_COOKIE)
         set_cookie(
@@ -110,8 +124,7 @@ async def callback(
 
     # ログインのたびに Discord ロールと再同期する(CLAUDE.md §6)。
     # Discord 側が一時的に応答しない場合でも、既存のシート上の role でログイン自体は継続する。
-    try:
-        role_ids = await bot_client.fetch_member_role_ids(discord_user.id)
+    if not membership_check_failed:
         resolved_role = resolve_role(role_ids, settings)
         if resolved_role != user.role:
             await log_write(
@@ -126,8 +139,6 @@ async def callback(
                 operation="update(role resync)",
                 record={"discord_user_id": discord_user.id, "role": resolved_role.value},
             )
-    except DiscordOAuthError:
-        pass
 
     response = RedirectResponse(url=f"{settings.frontend_base_url}/", status_code=302)
     clear_cookie(response, STATE_COOKIE)
@@ -162,10 +173,13 @@ async def register(
         raise AppError(409, "already_registered", "already registered")
 
     # role は本人が選べない。Discord ロールから自動算出する(CLAUDE.md §6)。
+    # サーバーに入っていない人は登録できない。確認できないときも通さない。
     try:
         role_ids = await bot_client.fetch_member_role_ids(discord_user_id)
-    except DiscordOAuthError:
-        role_ids = None
+    except DiscordOAuthError as exc:
+        raise AppError(503, "discord_unavailable", "could not verify discord membership") from exc
+    if role_ids is None:
+        raise AppError(403, "not_guild_member", "not a member of the discord server")
     role = resolve_role(role_ids, settings)
 
     record = {
@@ -216,6 +230,7 @@ async def me(
     request: Request,
     signer: SessionSigner = Depends(get_signer),
     users_repo: SheetRepository = Depends(get_users_repository),
+    bot_client: DiscordBotClient = Depends(get_bot_client),
 ) -> CurrentUserResponse:
     """フロントエンドの AuthProvider が画面状態(未ログイン/登録待ち/ログイン済み/無効)を
     判定する唯一の窓口。session cookie が無くても pending cookie があれば
@@ -226,6 +241,7 @@ async def me(
     session_payload = signer.unsign(SESSION_COOKIE, session_token) if session_token else None
     if session_payload is not None and "discord_user_id" in session_payload:
         user = resolve_current_user(session_payload["discord_user_id"], users_repo)
+        await ensure_guild_member(request, bot_client, user.discord_user_id)
         return CurrentUserResponse(
             discord_user_id=user.discord_user_id,
             name=user.name,
