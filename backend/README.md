@@ -86,6 +86,14 @@ Discord は Gateway (WebSocket) ではなく HTTP で Interaction を送って�
 | `FRONTEND_BASE_URL` | フロントエンドのオリジン。ログイン完了後のリダイレクト先、および CORS の許可オリジンとして使う(例: `http://localhost:5173`) |
 | `COOKIE_SECURE` | セッション Cookie の `Secure` 属性。ローカル開発(http)では `false`、本番(https)では `true` にする |
 
+## データベース(Postgres)
+
+正のデータは Postgres に置く方針(`docs/db-redesign.md`)。段階導入の途中で、現時点ではスキーマとリポジトリ層だけがあり、ルータはまだ Sheets を使っている。
+
+- 環境変数: `DATABASE_URL`(接続文字列。Neon ならプーラー経由の URL。秘密なので Vercel の環境変数に置く)、テスト用に `TEST_DATABASE_URL`(未設定なら DB テストはスキップされる)
+- スキーマ変更は `backend/db/migrations/NNNN_*.sql` を足す(既存のファイルは書き換えない)。適用: `cd backend && DATABASE_URL=... uv run python -m db.migrate`
+- テスト: `TEST_DATABASE_URL=postgresql://user@localhost/dbname uv run pytest tests/dbtests`(テストごとに専用スキーマを作って消すので、空でなくてよい DB で動く)
+
 ## 起動
 
 ```bash
