@@ -72,6 +72,10 @@ protobuf==7.36.2
     #   google-api-core
     #   googleapis-common-protos
     #   proto-plus
+psycopg==3.3.10
+    # via tc-manager-backend
+psycopg-binary==3.3.10 ; implementation_name != 'pypy'
+    # via psycopg
 pyasn1==0.6.4
     # via pyasn1-modules
 pyasn1-modules==0.4.2
@@ -107,6 +111,7 @@ typing-extensions==4.16.0
     #   anyio
     #   fastapi
     #   opentelemetry-api
+    #   psycopg
     #   pydantic
     #   pydantic-core
     #   starlette
@@ -116,6 +121,8 @@ typing-inspection==0.4.4
     #   fastapi
     #   pydantic
     #   pydantic-settings
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via psycopg
 uritemplate==4.2.0
     # via google-api-python-client
 urllib3==2.8.0
