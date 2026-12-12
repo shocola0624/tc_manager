@@ -94,6 +94,17 @@ Discord は Gateway (WebSocket) ではなく HTTP で Interaction を送って�
 - スキーマ変更は `backend/db/migrations/NNNN_*.sql` を足す(既存のファイルは書き換えない)。適用: `cd backend && DATABASE_URL=... uv run python -m db.migrate`
 - テスト: `TEST_DATABASE_URL=postgresql://user@localhost/dbname uv run pytest tests/dbtests`(テストごとに専用スキーマを作って消すので、空でなくてよい DB で動く)
 
+### Sheets からの取り込み(一度きり)
+
+`DATABASE_URL` を向けた空の DB で、スキーマを作ってから実行する。既定は予行演習で、何も書き込まずに件数とスキップ理由(不正な行・参照切れ)を表示する。レポートを確認してから `--commit`。
+
+```bash
+cd backend
+DATABASE_URL=... uv run python -m db.migrate
+DATABASE_URL=... uv run python scripts/migrate_sheets_to_db.py            # 予行演習
+DATABASE_URL=... uv run python scripts/migrate_sheets_to_db.py --commit   # 本投入
+```
+
 ## 起動
 
 ```bash
