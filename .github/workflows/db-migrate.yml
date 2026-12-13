@@ -1,0 +1,39 @@
+name: DB migrate
+
+# 手動実行用。GitHub の Actions 画面から「Run workflow」を押す。
+# 接続先は Secrets の DATABASE_URL(Neon のプーラー経由 URL)。値はログに出ない。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Apply migrations
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m db.migrate
+      - name: Show tables
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              rows = conn.execute(
+                  "SELECT table_name FROM information_schema.tables "
+                  "WHERE table_schema = 'public' ORDER BY 1"
+              ).fetchall()
+              print("tables:", ", ".join(r[0] for r in rows) or "(none)")
+              print("applied:", [r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY 1")])
+          PY
