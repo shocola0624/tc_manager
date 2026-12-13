@@ -77,11 +77,20 @@ TECHSPRESSO FOR STUDENTS の活動や運営を、スムーズに進めるため�
 
 ### ホーム
 
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/c1697b72-4fae-443c-a4a0-ac9486c2785d" />
+
+
 アプリを開くと最初に表示される画面です。今月のカレンダー、直近の活動、自分のタスクを確認できます。まだ回答していない活動には、ここから出欠を答えられます。
 
 ### 活動日程の確認
 
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/3e0b760e-cba4-4cb4-a931-64f721717772" />
+
+
 「活動日」画面で、今後の活動と過去の活動を一覧で見られます。活動を開くと、日時・場所・概要・対象者のほか、出欠の集計と出席者の内訳も確認できます。
+
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/fef79c78-4f01-49c1-9b7c-36bf9eef86f6" />
+
 
 「カレンダー」画面では、活動とタスクを月ごとに見られます。
 
@@ -90,6 +99,8 @@ TECHSPRESSO FOR STUDENTS の活動や運営を、スムーズに進めるため�
 Discord に届く告知のボタン(出席・欠席・未定)か、アプリのホームや活動の詳細から回答できます。予定が変わったときは、あとから答え直せます。
 
 ### 備品管理
+
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/01f809f2-217b-4531-a9e5-833b2acb5d51" />
 
 「持ち物」画面で、自分の持ち物とサークルの備品を登録・確認できます。カテゴリー・保管場所・所有者で絞り込めます。
 
