@@ -18,11 +18,11 @@ Cloudflare R2:
 1. Cloudflare ダッシュボードの R2 で、バケットを作る(例: `tc-manager-backup`)。公開設定は**オフ**のまま
 2. R2 の「API トークンを管理」から、そのバケットだけに「オブジェクトの読み取りと書き込み」を許すトークンを作る。**Access Key ID** と **Secret Access Key** が出る(Secret は1回しか表示されない)
 
-GitHub のリポジトリ設定(Settings → Secrets and variables → Actions)に、次の5つを登録する:
+GitHub のリポジトリ設定(Settings → Secrets and variables → Actions)に、次の5つを登録する(マイグレーション用の `DATABASE_URL` とは別):
 
 | 名前 | 値 |
 | --- | --- |
-| `DATABASE_URL` | 本番 DB の接続文字列(Neon のプーラー経由でないもの(`-pooler` の付かない直接の URL)が望ましい。`pg_dump` はプーラー経由だと失敗することがある) |
+| `BACKUP_DATABASE_URL` | 本番 DB の接続文字列のうち、**プーラー経由でない直接の URL**(ホスト名に `-pooler` が入らないもの。Neon の Connect 画面で Connection pooling をオフにして取れる)。`pg_dump` はプーラー経由だと失敗することがある。マイグレーション用の `DATABASE_URL` とは別の値 |
 | `R2_ACCOUNT_ID` | Cloudflare のアカウント ID |
 | `R2_ACCESS_KEY_ID` | 上で作ったトークンの Access Key ID |
 | `R2_SECRET_ACCESS_KEY` | 同じく Secret Access Key |
