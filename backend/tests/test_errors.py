@@ -20,6 +20,12 @@ def _build_client() -> TestClient:
     async def raise_boom():
         raise RuntimeError("boom")
 
+    @app.get("/missing-table")
+    async def raise_db_error():
+        import psycopg
+
+        raise psycopg.errors.UndefinedTable('relation "users" does not exist postgresql://u:pw@host/db')
+
     # /boom は意図的に未処理の例外を投げて汎用ハンドラを検証する。
     # TestClient は既定でサーバー側例外を再送出するため、ここでは無効化する。
     return TestClient(app, raise_server_exceptions=False)
@@ -43,10 +49,23 @@ def test_plain_http_exception_falls_back_to_status_code_name():
     assert response.json()["error"]["code"] == "not_found"
 
 
-def test_unhandled_exception_returns_generic_internal_error_without_leaking_detail():
+def test_unhandled_exception_returns_internal_error_with_only_the_exception_type():
     client = _build_client()
 
     response = client.get("/boom")
 
     assert response.status_code == 500
-    assert response.json() == {"error": {"code": "internal_error", "detail": None}}
+    assert response.json() == {"error": {"code": "internal_error", "detail": "RuntimeError"}}
+
+
+def test_database_error_shows_type_and_redacted_message():
+    client = _build_client()
+
+    response = client.get("/missing-table")
+
+    body = response.json()["error"]
+    assert response.status_code == 500
+    assert body["code"] == "database_error"
+    assert "UndefinedTable" in body["detail"]
+    assert 'relation "users" does not exist' in body["detail"]
+    assert "pw" not in body["detail"]
