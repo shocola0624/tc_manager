@@ -86,6 +86,21 @@ def test_login_redirects_to_discord_and_sets_state_cookie(users_repo, auth_setti
     assert "tc_oauth_state" in response.cookies
 
 
+def test_callback_for_new_user_discards_a_stale_session_cookie(users_repo, auth_settings):
+    """登録の無いユーザーの古い session cookie が残っていても、登録待ちに進めること"""
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    client.cookies.set("tc_session", "stale-value")
+    login_response = client.get("/auth/discord/login", follow_redirects=False)
+    state = _login_state(login_response)
+
+    response = client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+    set_cookie_headers = response.headers.get_list("set-cookie")
+    assert any(h.startswith("tc_session=") and ("Max-Age=0" in h or "expires" in h.lower()) for h in set_cookie_headers)
+
+
 def test_callback_redirects_new_user_to_register_with_pending_cookie(users_repo, auth_settings):
     client = _build_client(
         users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
