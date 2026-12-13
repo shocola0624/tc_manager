@@ -55,7 +55,8 @@ export function ItemAddPage() {
   );
   const [nextLocalId, setNextLocalId] = useState(1);
 
-  const defaultStorage: Storage = "owner";
+  // サークルの持ち物は部室にあるので、保管場所の既定は「部室」にする(「持ち主」のままだと、活動の器具選択で隠れる)
+  const defaultStorage: Storage = ownerChoice === "circle" ? "clubroom" : "owner";
 
   const activeItems = useMemo(
     () => (itemsQuery.data?.data ?? []).filter((item) => item.is_active),

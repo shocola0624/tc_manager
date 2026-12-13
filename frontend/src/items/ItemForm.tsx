@@ -106,7 +106,11 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
             <input
               type="checkbox"
               checked={ownAsCircle}
-              onChange={(event) => setOwnAsCircle(event.target.checked)}
+              onChange={(event) => {
+                setOwnAsCircle(event.target.checked);
+                // サークルの持ち物は部室にある。保管場所が「持ち主」のままだと器具選択で隠れるため揃える
+                if (event.target.checked && storage === "owner") setStorage("clubroom");
+              }}
             />
             {t("items.ownerCircleChoice")}
           </label>
