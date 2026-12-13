@@ -202,6 +202,6 @@ cd workers && npm test
 
 1. 画面が開かない・エラーになる: Vercel の Deployments で、直前の正常なデプロイへ **Instant Rollback** する。原因の調査はその後に、Vercel の Logs で行う
 2. Discord にリマインドが届かない: Cloudflare ダッシュボードで Worker `tc-manager-reminders` の Logs を見る(毎時0分に動く)
-3. データがおかしい: Neon のコンソールで DB を確認する。変更の履歴は `audit_log` 表にある(誰が・いつ・変更前後の値)。Discord のログチャンネルには失敗だけが届く
+3. データがおかしい: Neon のコンソールで DB を確認する。変更の履歴は `audit_log` 表にある(誰が・いつ・変更前後の値)。書き込みの失敗は Vercel の Logs に残る
 
 各サービス(Vercel、Neon、Cloudflare、Discord、Google Cloud)のアカウントの持ち主と引継ぎ手順は、まだ文書になっていない。

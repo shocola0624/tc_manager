@@ -29,7 +29,6 @@ async def test_set_attendance_appends_when_no_existing_row(fake_client_factory):
         "u1",
         AttendanceStatus.ATTENDING,
         bot_client=bot_client,
-        log_channel_id="log-channel-1",
         actor_name="Alice",
     )
 
@@ -57,7 +56,6 @@ async def test_set_attendance_updates_existing_row_in_place(fake_client_factory)
         "u1",
         AttendanceStatus.ABSENT,
         bot_client=bot_client,
-        log_channel_id="log-channel-1",
         actor_name="Alice",
     )
 
@@ -79,7 +77,6 @@ async def test_set_attendance_is_keyed_by_activity_and_user(fake_client_factory)
         "u2",
         AttendanceStatus.ATTENDING,
         bot_client=bot_client,
-        log_channel_id="log-channel-1",
         actor_name="Bob",
     )
 
@@ -87,7 +84,7 @@ async def test_set_attendance_is_keyed_by_activity_and_user(fake_client_factory)
     assert len(stored) == 2
 
 
-async def test_set_attendance_posts_failure_log_and_reraises_when_write_fails(fake_client_factory):
+async def test_set_attendance_reraises_when_write_fails(fake_client_factory):
     repo = _repo(fake_client_factory)
 
     def _boom(*args, **kwargs):
@@ -103,14 +100,10 @@ async def test_set_attendance_posts_failure_log_and_reraises_when_write_fails(fa
             "u1",
             AttendanceStatus.ATTENDING,
             bot_client=bot_client,
-            log_channel_id="log-channel-1",
             actor_name="Alice",
         )
         raise AssertionError("expected RuntimeError to propagate")
     except RuntimeError:
         pass
 
-    assert len(bot_client.calls) == 1
-    embed = bot_client.calls[0][1]["embeds"][0]
-    assert "失敗" in embed["title"]
-    assert "sheets unavailable" in embed["fields"][1]["value"]
+    assert bot_client.calls == []  # Discord には何も投稿しない(失敗はサーバーのログに残る)

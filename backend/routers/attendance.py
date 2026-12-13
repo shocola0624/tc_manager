@@ -65,7 +65,6 @@ async def set_my_attendance(
         user.discord_user_id,
         payload.status,
         bot_client=bot_client,
-        log_channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
     )
 

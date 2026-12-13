@@ -49,7 +49,7 @@ def _client(repo, user: User) -> TestClient:
     app.dependency_overrides[get_items_repository] = lambda: repo
     app.dependency_overrides[get_current_user] = lambda: user
     app.dependency_overrides[get_bot_client] = lambda: FakeBotClient()
-    app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace(discord_log_channel_id="log")
+    app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace()
     return TestClient(app)
 
 

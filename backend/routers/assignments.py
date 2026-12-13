@@ -165,8 +165,6 @@ async def add_assignment(
     }
     await log_write(
         lambda: assignments_repo.append(add_record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="assignments",
@@ -218,8 +216,6 @@ async def remove_assignment(
     }
     await log_write(
         lambda: assignments_repo.append(remove_record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="assignments",

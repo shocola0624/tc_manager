@@ -97,9 +97,7 @@ def _build_client(
         or AppendOnlyRepository(fake_client_factory("assignments", header=ASSIGNMENTS_HEADER, rows=[]), "assignments")
     )
     app.dependency_overrides[get_bot_client] = lambda: bot_client or FakeBotClient()
-    app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace(
-        discord_log_channel_id="log-channel-1"
-    )
+    app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace()
     return TestClient(app)
 
 

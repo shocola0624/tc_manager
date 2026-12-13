@@ -59,7 +59,7 @@ def api(database):
     app.dependency_overrides[get_current_user] = lambda: current["user"]
     app.dependency_overrides[get_bot_client] = lambda: FakeBot()
     app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace(
-        discord_log_channel_id="log", discord_announce_channel_id="ann", discord_confirm_announce_channel_id="c"
+        discord_announce_channel_id="ann", discord_confirm_announce_channel_id="c"
     )
     users = s.users_repo
     users.append({"discord_user_id": "u1", "name": "U1", "role": "admin", "is_active": "TRUE"})

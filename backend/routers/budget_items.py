@@ -79,8 +79,6 @@ async def create_budget_item(
     }
     await log_write(
         lambda: budget_items_repo.append(record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="budget_items",
@@ -105,8 +103,6 @@ async def delete_budget_item(
         lambda: budget_items_repo.update_by_key(
             "budget_item_id", budget_item_id, {"is_active": "FALSE"}
         ),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="budget_items",
@@ -146,8 +142,6 @@ async def update_budget_item(
         return item
     await log_write(
         lambda: budget_items_repo.update_by_key("budget_item_id", budget_item_id, changes),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="budget_items",

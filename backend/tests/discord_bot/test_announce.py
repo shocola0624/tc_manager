@@ -96,7 +96,6 @@ async def test_announce_activity_saves_message_id(fake_client_factory):
         bot_client=bot_client,
         activities_repo=repo,
         channel_id="channel-1",
-        log_channel_id="log-channel-1",
         actor_name="Officer",
         actor_id="o1",
     )

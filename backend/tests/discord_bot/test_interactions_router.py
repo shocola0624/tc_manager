@@ -59,12 +59,10 @@ class _Settings:
         *,
         application_id: str = "app-1",
         frontend_base_url: str = "http://localhost:5173",
-        discord_log_channel_id: str = "log-channel-1",
     ) -> None:
         self.discord_public_key = public_key_hex
         self.discord_client_id = application_id
         self.frontend_base_url = frontend_base_url
-        self.discord_log_channel_id = discord_log_channel_id
 
 
 def _build_app(
