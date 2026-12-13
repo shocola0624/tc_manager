@@ -41,10 +41,7 @@ async def test_set_attendance_appends_when_no_existing_row(fake_client_factory):
     assert stored[0]["status"] == "attending"
     assert stored[0]["updated_at"]
 
-    assert len(bot_client.calls) == 1
-    channel_id, payload = bot_client.calls[0]
-    assert channel_id == "log-channel-1"
-    assert "Alice" in payload["embeds"][0]["description"]
+    assert bot_client.calls == []  # 成功は Discord に出さない
 
 
 async def test_set_attendance_updates_existing_row_in_place(fake_client_factory):

@@ -105,6 +105,5 @@ async def test_announce_activity_saves_message_id(fake_client_factory):
     assert bot_client.calls[0][0] == "channel-1"
     stored = repo.read_all()
     assert stored[0]["announce_message_id"] == "msg-99"
-    # 実行者情報を含むログもログチャンネルへ投稿される
-    assert bot_client.calls[1][0] == "log-channel-1"
-    assert "Officer" in bot_client.calls[1][1]["embeds"][0]["description"]
+    # 成功のログは Discord に出さない(履歴は DB の audit_log に残る)
+    assert len(bot_client.calls) == 1

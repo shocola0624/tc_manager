@@ -169,5 +169,4 @@ JWT署名・リマインド抽出・冪等性・部分失敗時の挙動など�
 - `wrangler` は v3 系を使っている(v4 系は Node 22 以上が必要なため、開発環境の
   Node バージョンによってはこのまま v3 を使い続けるか、Node を上げてから
   `npm install --save-dev wrangler@4 @cloudflare/workers-types@5` へ上げるか判断すること)
-- 書き込みログ(Discordの `DISCORD_LOG_CHANNEL_ID` への通知)はユーザー要件により
-  Cronの実行には適用していない(タスクの「追加」のみバックエンド側でログする)
+- 変更の履歴(`audit_log`)は、アプリ(バックエンド)の書き込みだけが残す。Cron の送信記録(`reminder_log`)・カレンダーの `google_event_id` の書き戻しは対象外
