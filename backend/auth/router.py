@@ -136,8 +136,6 @@ async def callback(
                 lambda: users_repo.update_by_key(
                     "discord_user_id", discord_user.id, {"role": resolved_role.value}
                 ),
-                bot_client=bot_client,
-                channel_id=settings.discord_log_channel_id,
                 actor_name=user.name,
                 actor_id=discord_user.id,
                 sheet_name="users",
@@ -199,8 +197,6 @@ async def register(
     }
     await log_write(
         lambda: users_repo.upsert_by_key("discord_user_id", discord_user_id, record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=payload.name,
         actor_id=discord_user_id,
         sheet_name="users",
@@ -281,8 +277,6 @@ async def update_me(
     record = {"name": payload.name, "name_kana": payload.name_kana, "grade": payload.grade}
     await log_write(
         lambda: users_repo.update_by_key("discord_user_id", user.discord_user_id, record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="users",

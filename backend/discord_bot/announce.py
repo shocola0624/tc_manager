@@ -49,7 +49,6 @@ async def announce_activity(
     bot_client: DiscordBotClient,
     activities_repo: SheetRepository,
     channel_id: str,
-    log_channel_id: str,
     actor_name: str,
     actor_id: str,
 ) -> str:
@@ -61,8 +60,6 @@ async def announce_activity(
         lambda: activities_repo.update_by_key(
             "activity_id", activity.activity_id, {"announce_message_id": message_id}
         ),
-        bot_client=bot_client,
-        channel_id=log_channel_id,
         actor_name=actor_name,
         actor_id=actor_id,
         sheet_name="activities",

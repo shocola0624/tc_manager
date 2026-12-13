@@ -72,8 +72,6 @@ async def create_item(
     }
     await log_write(
         lambda: items_repo.append(record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="items",
@@ -148,8 +146,6 @@ async def create_items_bulk(
 
     await log_write(
         _write,
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="items",
@@ -203,8 +199,6 @@ async def update_item(
     }
     await log_write(
         lambda: items_repo.update_by_key("item_id", item_id, record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="items",
@@ -228,8 +222,6 @@ async def delete_item(
 
     await log_write(
         lambda: items_repo.update_by_key("item_id", item_id, {"is_active": "FALSE"}),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="items",

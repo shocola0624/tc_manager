@@ -65,7 +65,6 @@ def _build_client(repo, user: User, bot_client: FakeBotClient) -> TestClient:
     app.dependency_overrides[get_bot_client] = lambda: bot_client
     app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace(
         discord_announce_channel_id="channel-1",
-        discord_log_channel_id="log-channel-1",
     )
     return TestClient(app)
 

@@ -166,8 +166,6 @@ async def create_task(
     # cron からの書き込みはログ対象外)。担当者行(task_assignees)の追記も対象外。
     await log_write(
         lambda: tasks_repo.append(record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="tasks",

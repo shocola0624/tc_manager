@@ -58,8 +58,6 @@ async def create_preset(
     }
     await log_write(
         lambda: repo.append(record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="shopping_presets",
@@ -86,8 +84,6 @@ async def update_preset(
     }
     await log_write(
         lambda: repo.update_by_key("preset_id", preset_id, changes),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="shopping_presets",
@@ -114,8 +110,6 @@ async def delete_preset(
     preset = _find_or_404(repo, preset_id)
     await log_write(
         lambda: repo.update_by_key("preset_id", preset_id, {"is_active": "FALSE"}),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="shopping_presets",

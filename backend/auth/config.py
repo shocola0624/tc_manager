@@ -14,8 +14,6 @@ class AuthSettings(BaseSettings):
     discord_public_key: str
     discord_announce_channel_id: str
     discord_confirm_announce_channel_id: str
-    # 失敗の通知先(任意)。未設定なら通知しない。変更の履歴は DB の audit_log に残るので、成功は投稿しない
-    discord_log_channel_id: str = ""
 
     session_secret_key: str
     frontend_base_url: str

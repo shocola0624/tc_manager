@@ -101,8 +101,6 @@ async def create_activity(
     }
     await log_write(
         lambda: activities_repo.append(record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="activities",
@@ -140,8 +138,6 @@ async def update_activity(
     }
     await log_write(
         lambda: activities_repo.update_by_key("activity_id", activity_id, record),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="activities",
@@ -164,8 +160,6 @@ async def delete_activity(
     activity = _find_activity_or_404(activities_repo, activity_id)
     await log_write(
         lambda: activities_repo.update_by_key("activity_id", activity_id, {"is_active": "FALSE"}),
-        bot_client=bot_client,
-        channel_id=settings.discord_log_channel_id,
         actor_name=user.name,
         actor_id=user.discord_user_id,
         sheet_name="activities",
@@ -198,7 +192,6 @@ async def announce(
             bot_client=bot_client,
             activities_repo=activities_repo,
             channel_id=settings.discord_announce_channel_id,
-            log_channel_id=settings.discord_log_channel_id,
             actor_name=user.name,
             actor_id=user.discord_user_id,
         )

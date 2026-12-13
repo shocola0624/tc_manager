@@ -14,7 +14,6 @@ async def set_attendance(
     status: AttendanceStatus,
     *,
     bot_client: DiscordBotClient,
-    log_channel_id: str,
     actor_name: str,
 ) -> Attendance:
     """Discord のボタン応答・Web からの自己申告の両方から呼ばれる出欠の upsert。
@@ -37,8 +36,6 @@ async def set_attendance(
             [activity_id, discord_user_id],
             {"status": status.value, "updated_at": updated_at},
         ),
-        bot_client=bot_client,
-        channel_id=log_channel_id,
         actor_name=actor_name,
         actor_id=discord_user_id,
         sheet_name="attendance",
