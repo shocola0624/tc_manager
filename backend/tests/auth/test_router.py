@@ -86,6 +86,21 @@ def test_login_redirects_to_discord_and_sets_state_cookie(users_repo, auth_setti
     assert "tc_oauth_state" in response.cookies
 
 
+def test_callback_for_new_user_discards_a_stale_session_cookie(users_repo, auth_settings):
+    """登録の無いユーザーの古い session cookie が残っていても、登録待ちに進めること"""
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    client.cookies.set("tc_session", "stale-value")
+    login_response = client.get("/auth/discord/login", follow_redirects=False)
+    state = _login_state(login_response)
+
+    response = client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+    set_cookie_headers = response.headers.get_list("set-cookie")
+    assert any(h.startswith("tc_session=") and ("Max-Age=0" in h or "expires" in h.lower()) for h in set_cookie_headers)
+
+
 def test_callback_redirects_new_user_to_register_with_pending_cookie(users_repo, auth_settings):
     client = _build_client(
         users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
@@ -184,6 +199,34 @@ def test_register_creates_user_row_with_computed_role_and_sets_session(users_rep
     assert stored[0]["is_active"] == "TRUE"
     assert stored[0]["locale"] == "ja"
     assert stored[0]["registered_at"] != ""
+
+
+def test_register_normalizes_whitespace_in_name(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    login_response = client.get("/auth/discord/login", follow_redirects=False)
+    state = _login_state(login_response)
+    client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+    response = client.post("/auth/register", json={"name": "  山田\u3000太郎 "})
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "山田 太郎"
+    assert users_repo.read_all()[0]["name"] == "山田 太郎"
+
+
+def test_register_rejects_a_blank_name(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    login_response = client.get("/auth/discord/login", follow_redirects=False)
+    state = _login_state(login_response)
+    client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+    response = client.post("/auth/register", json={"name": "　 "})
+
+    assert response.status_code == 422
 
 
 def test_register_without_pending_cookie_is_rejected(users_repo, auth_settings):

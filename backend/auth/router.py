@@ -105,6 +105,9 @@ async def callback(
             return failure("oauth_failed")
         response = RedirectResponse(url=f"{settings.frontend_base_url}/register", status_code=302)
         clear_cookie(response, STATE_COOKIE)
+        # 古い session cookie(登録が無いユーザーのもの)が残っていると /auth/me が先にそちらを見て、
+        # 登録待ちに進めずログインを繰り返す。登録に進むときは必ず捨てる
+        clear_cookie(response, SESSION_COOKIE)
         set_cookie(
             response,
             PENDING_COOKIE,
