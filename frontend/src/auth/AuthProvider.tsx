@@ -50,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const code = query.error instanceof ApiError ? query.error.code : null;
     switch (code) {
       case "not_authenticated":
+      // DB を作り直したあとなど、cookie だけ残って登録が無い状態。ログインからやり直せばよい
+      case "user_not_found":
         return { status: "unauthenticated", user: null, errorCode: code, errorDetail: null, refetch };
       case "registration_incomplete":
         return { status: "pending", user: null, errorCode: code, errorDetail: null, refetch };
