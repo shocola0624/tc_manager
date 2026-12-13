@@ -12,9 +12,8 @@ src/
   types.ts       共通の型(Env, TaskRow, AssigneeRow, ReminderLogRow)
   googleAuth.ts  サービスアカウントのJWT(RS256)署名・アクセストークン取得
                  (Web Crypto APIで自前実装。Node の crypto は使えない)
-  sheets.ts      Sheets API への薄いREST呼び出し(まとめ読み・まとめ書き)
+  db.ts          Postgres(Neon)への読み書き。HTTP ドライバを使い、Query 型だけに依存する
   discord.ts     Discord REST API(チャンネル投稿・DM送信のみ、Gateway不使用)
-  parsing.ts     シートの生データを型付きレコードに変換(壊れた行はスキップ)
   reminders.ts   冪等性・部分失敗を考慮したコアロジック(純粋関数が中心)
   googleCalendar.ts  Calendar API への薄いREST呼び出し(list/insert/update/delete)
   calendarSync.ts    カレンダー同期の差分計算・実行(純粋関数が中心)
@@ -30,9 +29,9 @@ src/
 ## デプロイ手順(チェックリスト)
 
 1. `npm install`
-2. スプレッドシートの準備(一回限り。既にあれば何もしないスクリプト):
-   `cd ../backend && uv run python scripts/create_reminder_log_sheet.py`
-   (`reminder_log` シートが無いと Cron が毎回失敗する)
+2. データベースの準備: アプリ(`backend/`)と同じ Postgres(Neon)を使う。
+   `cd ../backend && DATABASE_URL=... uv run python -m db.migrate` でスキーマを作っておく
+   (`reminder_log` などの表が無いと Cron が毎回失敗する)
 3. `.prod.vars` に本番の値を記入する(`.dev.vars.example` と同じ形式。`.gitignore` 済み)
 4. `npx wrangler login`(ブラウザで Cloudflare にログイン)
 5. `npm run secrets:push` で `.prod.vars` の値をまとめて Cloudflare に登録する
@@ -44,7 +43,7 @@ src/
 `http://localhost:8787/__scheduled` を開くと Cron を1回だけ手動実行できる。
 **`.dev.vars` に本番の Bot トークンを書いた状態で実行すると、期限を過ぎたタスクのリマインドが
 実際に Discord へ送信される**ので注意(送信せずに読み込みだけ確かめたいときは、
-トークンをダミー値にしておけば送信がすべて失敗し、`reminder_log` にも書き込まれない)。
+トークンをダミー値にしておけば送信がすべて失敗し、`reminder_log` にも記録されない)。
 
 ## セットアップ
 
@@ -57,9 +56,10 @@ npm install
 
 ### 2. Google サービスアカウント
 
-`backend/secrets/service-account.json` と同じサービスアカウントを使い回せる
-(Sheets APIのスコープは共通)。JSONファイルの中身をそのまま1つのシークレットとして
-Workersに登録する(ファイルパスではなく中身の文字列を渡す点に注意)。
+**Googleカレンダー同期を使う場合だけ**必要(リマインドだけなら不要)。
+`backend/secrets/service-account.json` と同じサービスアカウントを使い回せる。
+JSONファイルの中身をそのまま1つのシークレットとしてWorkersに登録する
+(ファイルパスではなく中身の文字列を渡す点に注意)。
 
 ### 3. Discord Bot
 
@@ -88,18 +88,12 @@ Workersに登録する(ファイルパスではなく中身の文字列を渡す
 4. 同じ画面の「カレンダーの統合」にある **カレンダーID**(`...@group.calendar.google.com`)を
    控え、`GOOGLE_CALENDAR_ID` として登録する
 5. 部員にはこのカレンダーを閲覧権限で共有する
-6. `activities` シートに `google_event_id` 列を追加する(一回限り):
-
-   ```bash
-   cd backend && uv run python scripts/add_google_event_id_column.py
-   ```
-
-   (`tasks` シートには作成時から列がある)
+6. `activities.google_event_id` 列はマイグレーション `0005` で作られる(`db.migrate` で適用済みなら作業なし)
 
 #### 同期の仕様
 
 - **アプリ → Google の一方向のみ**。Googleカレンダー上で予定を編集しても、次回の同期で
-  シートの内容に上書きされる(説明欄にその旨を記載している)
+  データベースの内容に上書きされる(説明欄にその旨を記載している)
 - 対象: `is_active` が TRUE の活動すべてと、**`visibility=member` のタスクのみ**。
   幹部限定(admin/officer)のタスクは、部員に共有するカレンダーへ漏れないよう同期しない
 - 色: 活動=青(Blueberry)、タスク=オレンジ(Tangerine)、完了タスク=灰色(Graphite)。
@@ -124,8 +118,8 @@ Workersに登録する(ファイルパスではなく中身の文字列を渡す
 cd workers
 
 # 本番環境向け(デフォルト環境)
-wrangler secret put SPREADSHEET_ID
-wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON   # JSONファイルの中身を1行で貼り付け
+wrangler secret put DATABASE_URL                  # Neon のプーラー経由の接続文字列
+wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON   # カレンダー同期を使う場合のみ。JSONファイルの中身を1行で貼り付け
 wrangler secret put DISCORD_BOT_TOKEN
 wrangler secret put DISCORD_TASK_CHANNEL_ADMIN_ID
 wrangler secret put DISCORD_TASK_CHANNEL_OFFICER_ID
@@ -143,7 +137,7 @@ cat backend/secrets/service-account.json | wrangler secret put GOOGLE_SERVICE_AC
 ### 開発環境を分ける場合
 
 Wrangler の `--env` で環境を分けられる。例えば `wrangler.toml` に
-`[env.development]` セクションを追加し、開発用スプレッドシート・開発用Botで
+`[env.development]` セクションを追加し、開発用データベース(Neon のブランチ)・開発用Botで
 検証してから本番のシークレットを登録する、という進め方を推奨する
 (本番データに対していきなりテスト送信しないため)。
 

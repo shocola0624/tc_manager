@@ -2,9 +2,9 @@
 # このファイルを .dev.vars にコピーして値を埋める(.dev.vars は .gitignore 済み)。
 # 本番(Cloudflare 上)の値は `npm run secrets:push` または `wrangler secret put` で登録する(README 参照)。
 
-# backend/.env の SPREADSHEET_ID と同じ値
-SPREADSHEET_ID=
-# サービスアカウント鍵(backend/secrets/service-account.json)の中身を1行のJSONで
+# Postgres(Neon)の接続文字列。アプリと同じ DB(プーラー経由の URL)。本番の値は書かない
+DATABASE_URL=
+# カレンダー同期を使う場合だけ: サービスアカウント鍵の中身を1行のJSONで
 GOOGLE_SERVICE_ACCOUNT_JSON=
 # 同期先GoogleカレンダーのID。空ならカレンダー同期をスキップする
 GOOGLE_CALENDAR_ID=

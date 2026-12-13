@@ -42,30 +42,10 @@ export function eventIdFor(source: SyncSource, sourceId: string): string {
   return `tc${hex}`;
 }
 
-export interface Located<T> {
-  row: T;
-  /** シート上の1始まりの行番号(ヘッダ行が1)。google_event_id の書き戻しに使う。 */
-  rowNumber: number;
-}
-
-/** rowsToRecords の結果を検証しつつ、元の行番号を保ったまま変換する。壊れた行はスキップ。 */
-export function locateRows<T>(
-  records: Record<string, string>[],
-  parse: (record: Record<string, string>) => T | null,
-): Located<T>[] {
-  const located: Located<T>[] = [];
-  records.forEach((record, index) => {
-    const row = parse(record);
-    if (row !== null) located.push({ row, rowNumber: index + 2 });
-  });
-  return located;
-}
-
 export interface SyncTarget {
   source: SyncSource;
   sourceId: string;
-  rowNumber: number;
-  /** シートに現在書かれている google_event_id(空なら null)。 */
+  /** DB に現在書かれている google_event_id(空なら null)。 */
   currentGoogleEventId: string | null;
   event: CalendarEvent;
 }
@@ -121,26 +101,24 @@ export function buildTaskEvent(task: TaskRow): CalendarEvent {
  *   幹部限定(admin/officer)のタスクをカレンダー経由で漏らさない
  */
 export function collectSyncTargets(input: {
-  activities: Located<ActivityRow>[];
-  tasks: Located<TaskRow>[];
+  activities: ActivityRow[];
+  tasks: TaskRow[];
 }): SyncTarget[] {
   const targets: SyncTarget[] = [];
-  for (const { row, rowNumber } of input.activities) {
+  for (const row of input.activities) {
     if (!row.is_active) continue;
     targets.push({
       source: "activity",
       sourceId: row.activity_id,
-      rowNumber,
       currentGoogleEventId: row.google_event_id,
       event: buildActivityEvent(row),
     });
   }
-  for (const { row, rowNumber } of input.tasks) {
+  for (const row of input.tasks) {
     if (!row.is_active || row.visibility !== "member") continue;
     targets.push({
       source: "task",
       sourceId: row.task_id,
-      rowNumber,
       currentGoogleEventId: row.google_event_id,
       event: buildTaskEvent(row),
     });
@@ -267,14 +245,14 @@ export async function executeCalendarSync(
 
 export interface EventIdWriteback {
   source: SyncSource;
-  rowNumber: number;
+  sourceId: string;
   eventId: string;
 }
 
 /**
- * シートの google_event_id 列に書き戻すべきセルを求める。
+ * DB の google_event_id に書き戻すべき行を求める。
  * カレンダー上にイベントが存在すると確認できたもの(今回 insert/update に成功した、
- * または既に同期済みだった)のうち、セルの値が実際の id と異なるものだけを対象にする。
+ * または既に同期済みだった)のうち、記録されている値が実際の id と異なるものだけを対象にする。
  */
 export function computeEventIdWritebacks(
   targets: SyncTarget[],
@@ -287,5 +265,5 @@ export function computeEventIdWritebacks(
   }
   return targets
     .filter((target) => presentIds.has(target.event.id) && target.currentGoogleEventId !== target.event.id)
-    .map((target) => ({ source: target.source, rowNumber: target.rowNumber, eventId: target.event.id }));
+    .map((target) => ({ source: target.source, sourceId: target.sourceId, eventId: target.event.id }));
 }

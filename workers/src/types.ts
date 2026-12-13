@@ -1,9 +1,11 @@
-// backend/sheets/schemas/*.py に対応する最小限の型。Workers はバックエンドの Python
+// backend/db/migrations の表に対応する最小限の型。Workers はバックエンドの Python
 // モデルをそのまま使えないため、必要なフィールドだけを素朴な型で再定義する。
 
 export interface Env {
-  SPREADSHEET_ID: string;
-  GOOGLE_SERVICE_ACCOUNT_JSON: string;
+  /** Postgres(Neon)の接続文字列。プーラー経由の URL(秘密) */
+  DATABASE_URL: string;
+  /** Googleカレンダー同期にだけ使うサービスアカウント鍵。GOOGLE_CALENDAR_ID が無ければ使わない */
+  GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   GOOGLE_CALENDAR_ID?: string;
   DISCORD_BOT_TOKEN: string;
   DISCORD_TASK_CHANNEL_ADMIN_ID: string;

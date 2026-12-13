@@ -7,7 +7,6 @@ import {
   eventIdFor,
   executeCalendarSync,
   isSameEvent,
-  locateRows,
   planCalendarSync,
   type CalendarSyncDeps,
   type SyncOperation,
@@ -79,26 +78,16 @@ describe("collectSyncTargets", () => {
   it("skips inactive rows and non-member tasks", () => {
     const targets = collectSyncTargets({
       activities: [
-        { row: activity(), rowNumber: 2 },
-        { row: activity({ activity_id: "gone", is_active: false }), rowNumber: 3 },
+        activity(),
+        activity({ activity_id: "gone", is_active: false }),
       ],
       tasks: [
-        { row: task(), rowNumber: 2 },
-        { row: task({ task_id: "officer-only", visibility: "officer" }), rowNumber: 3 },
-        { row: task({ task_id: "admin-only", visibility: "admin" }), rowNumber: 4 },
+        task(),
+        task({ task_id: "officer-only", visibility: "officer" }),
+        task({ task_id: "admin-only", visibility: "admin" }),
       ],
     });
     expect(targets.map((t) => t.sourceId)).toEqual(["activity_abc123", "01JTASK"]);
-  });
-});
-
-describe("locateRows", () => {
-  it("keeps the original sheet row numbers when skipping broken rows", () => {
-    const located = locateRows([{ v: "a" }, { v: "" }, { v: "c" }], (record) => (record.v ? record.v : null));
-    expect(located).toEqual([
-      { row: "a", rowNumber: 2 },
-      { row: "c", rowNumber: 4 },
-    ]);
   });
 });
 
@@ -121,8 +110,8 @@ describe("isSameEvent", () => {
 
 describe("planCalendarSync", () => {
   const targets = collectSyncTargets({
-    activities: [{ row: activity(), rowNumber: 2 }],
-    tasks: [{ row: task(), rowNumber: 2 }],
+    activities: [activity()],
+    tasks: [task()],
   });
   const [activityTarget, taskTarget] = targets;
 
@@ -160,7 +149,7 @@ function fakeDeps(overrides: Partial<CalendarSyncDeps> = {}): CalendarSyncDeps {
 }
 
 describe("executeCalendarSync", () => {
-  const [target] = collectSyncTargets({ activities: [{ row: activity(), rowNumber: 2 }], tasks: [] });
+  const [target] = collectSyncTargets({ activities: [activity()], tasks: [] });
 
   it("falls back to update when insert conflicts with a previously deleted event", async () => {
     const deps = fakeDeps({
@@ -202,13 +191,10 @@ describe("computeEventIdWritebacks", () => {
   it("writes back ids only for events confirmed on the calendar and not yet recorded", () => {
     const targets = collectSyncTargets({
       activities: [
-        { row: activity({ activity_id: "a-new" }), rowNumber: 2 },
-        { row: activity({ activity_id: "a-failed" }), rowNumber: 3 },
-        {
-          row: activity({ activity_id: "a-synced", google_event_id: eventIdFor("activity", "a-synced") }),
-          rowNumber: 4,
-        },
-        { row: activity({ activity_id: "a-existing-unrecorded" }), rowNumber: 5 },
+        activity({ activity_id: "a-new" }),
+        activity({ activity_id: "a-failed" }),
+        activity({ activity_id: "a-synced", google_event_id: eventIdFor("activity", "a-synced") }),
+        activity({ activity_id: "a-existing-unrecorded" }),
       ],
       tasks: [],
     });
@@ -216,8 +202,8 @@ describe("computeEventIdWritebacks", () => {
     const succeeded: SyncOperation[] = [{ kind: "insert", target: newT! }];
     const writebacks = computeEventIdWritebacks(targets, [syncedT!.event, existingT!.event], succeeded);
     expect(writebacks).toEqual([
-      { source: "activity", rowNumber: 2, eventId: newT!.event.id },
-      { source: "activity", rowNumber: 5, eventId: existingT!.event.id },
+      { source: "activity", sourceId: "a-new", eventId: newT!.event.id },
+      { source: "activity", sourceId: "a-existing-unrecorded", eventId: existingT!.event.id },
     ]);
   });
 });

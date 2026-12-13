@@ -306,4 +306,4 @@ erDiagram
 - `assignments` の追記ログは廃止し、現在の状態(`activity_items`)を直接更新する。履歴は `audit_log`。
 - **Sheets へのフォールバックは持たない**(2026-12-13 オーナー指摘)。正は DB だけで、`DATABASE_URL` が無ければ起動時にエラー。戻したいときは、Vercel の Instant Rollback で前のデプロイへ戻す。
 - 残る後片づけ(段階8の前後): `sheets/client.py`・`scripts/` の Sheets 用スクリプト・ルータのテスト(いまは Sheets の偽物で書かれている)を DB 版へ移して消す。`CLAUDE.md` §1・§4・§8・§9 の「シートが正」の記述を、「DB が正・シートは読み取り用コピー」に書き換える。
-- 残り: Workers の付け替え(段階4)、同期 Worker(段階5)、`audit_log` による Discord ログの置換(段階3)、新機能(段階7)。
+- 段階4(Workers の DB 付け替え)は完了。残り: 同期 Worker(段階5)、`audit_log` による Discord ログの置換(段階3)、新機能(段階7)。
