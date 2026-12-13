@@ -92,7 +92,7 @@ Discord は Gateway (WebSocket) ではなく HTTP で Interaction を送って�
 
 - **アプリの正は Postgres。`DATABASE_URL` が無ければ起動時にエラーになる**(Sheets へ黙って戻ることはしない)。スプレッドシートは、将来は DB から書き出す読み取り用のコピーになる(段階5)。
 - 形の違う表(`activities` の対象者、`assignments`、`budget_items`、`users` の `CIRCLE`)は `db/adapters.py` が、既存のルータが期待するレコードの形に見せる。API の形は変わらない。
-- **注意**: Workers(リマインダー・カレンダー同期)はまだ Sheets を読む。Workers を DB に付け替えるまでは、本番のタスク機能とリマインダーがつながらない。切替(`DATABASE_URL` の設定)は、Workers の付け替えと同時に行うこと。
+- **注意**: Workers(リマインダー・カレンダー同期)も DB を読む(`workers/` の `DATABASE_URL`)。切替は Vercel と Workers の両方に `DATABASE_URL` を設定し、`python -m db.migrate`(0005 を含む)を適用してから行うこと。
 - 環境変数: `DATABASE_URL`(接続文字列。Neon ならプーラー経由の URL。秘密なので Vercel の環境変数に置く)、テスト用に `TEST_DATABASE_URL`(未設定なら DB テストはスキップされる)
 - スキーマ変更は `backend/db/migrations/NNNN_*.sql` を足す(既存のファイルは書き換えない)。適用: `cd backend && DATABASE_URL=... uv run python -m db.migrate`
 - テスト: `TEST_DATABASE_URL=postgresql://user@localhost/dbname uv run pytest tests/dbtests`(テストごとに専用スキーマを作って消すので、空でなくてよい DB で動く)
