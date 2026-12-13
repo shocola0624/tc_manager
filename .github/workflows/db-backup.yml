@@ -1,0 +1,81 @@
+name: DB backup
+
+# 毎日 03:00(JST)に、本番 DB のバックアップを取り、Cloudflare R2 に保存する。
+# 手動実行は Actions 画面の「Run workflow」。復元の手順は docs/backup-restore.md。
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+env:
+  KEEP_DAYS: "30"
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # R2 は新しい AWS CLI の既定のチェックサム送信に対応していないため、必要なときだけ送る
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: DB のバージョンに合う pg_dump を入れる
+        run: |
+          major="$(psql "$DATABASE_URL" -Atc 'SHOW server_version_num' | cut -c1-2)"
+          echo "PG_MAJOR=$major" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-client-$major"
+          echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
+
+      - name: 復元の確認用に、空の DB を起動する
+        run: |
+          docker run -d --name verify -e POSTGRES_PASSWORD=verify -p 5433:5432 "postgres:$PG_MAJOR"
+          for i in $(seq 1 30); do
+            if pg_isready -h localhost -p 5433 -U postgres >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          pg_isready -h localhost -p 5433 -U postgres
+
+      - name: バックアップを取り、復元できることを確かめる
+        env:
+          VERIFY_URL: postgresql://postgres:verify@localhost:5433/postgres
+          OUT_DIR: backup-out
+        run: bash scripts/db-backup.sh
+
+      - name: R2 に保存する
+        run: |
+          dump="$(cat backup-out/latest-path.txt)"
+          aws s3 cp "$dump" "s3://$R2_BUCKET/db/$(basename "$dump")" --endpoint-url "$R2_ENDPOINT"
+
+      - name: 古いバックアップを消す
+        run: |
+          cutoff="$(date -u -d "$KEEP_DAYS days ago" +%Y%m%d)"
+          files="$(aws s3 ls "s3://$R2_BUCKET/db/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | grep '^tc_manager-' || true)"
+          total="$(echo "$files" | grep -c . || true)"
+          # 最新7件は必ず残す(日付が読み取れない異常があっても、全部消えないように)
+          echo "$files" | sort | head -n -7 | while read -r f; do
+            [ -n "$f" ] || continue
+            d="${f#tc_manager-}"; d="${d:0:8}"
+            if [ "$d" -lt "$cutoff" ] 2>/dev/null; then
+              echo "削除: $f"
+              aws s3 rm "s3://$R2_BUCKET/db/$f" --endpoint-url "$R2_ENDPOINT"
+            fi
+          done
+          echo "保存中: $total 件(うち最新7件は保護)"
