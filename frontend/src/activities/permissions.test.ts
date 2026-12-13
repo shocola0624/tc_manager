@@ -10,6 +10,7 @@ function user(role: CurrentUser["role"]): CurrentUser {
     is_active: true,
     locale: "ja",
     grade: "",
+    name_kana: "",
   };
 }
 

@@ -17,3 +17,5 @@ class User(BaseModel):
     locale: str = "ja"
     registered_at: Annotated[datetime | None, BeforeValidator(empty_str_to_none)] = None
     grade: str = ""
+    # ふりがな(ひらがな)。既存ユーザーは空で、後から本人が登録する
+    name_kana: str = ""

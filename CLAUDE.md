@@ -91,6 +91,8 @@ Discord Bot の **Gateway (WebSocket) 接続は使わない**。プロセスの�
 | `is_active` | bool | 退会・休会者は `FALSE` |
 | `locale` | code | 既定 `ja`。将来の言語切り替え用 |
 | `registered_at` | ISO8601 | 空なら初回登録フロー未完了 |
+| `grade` | string | 学年(例: 26B)。任意 |
+| `name_kana` | string | ふりがな。**ひらがなで保存**(カタカナ入力はアプリが直す)。任意。既存ユーザーは空で、本人がプロフィールで登録する。並び替え・検索用 |
 
 初回ログイン時、`discord_user_id` が未登録またはこの行の必須項目が空の場合、登録フォームへ誘導する。
 

@@ -26,6 +26,7 @@ function user(overrides: Partial<CurrentUser> = {}): CurrentUser {
     is_active: true,
     locale: "ja",
     grade: "",
+    name_kana: "",
     ...overrides,
   };
 }
