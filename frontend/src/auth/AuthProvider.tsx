@@ -16,6 +16,8 @@ interface AuthContextValue {
   status: AuthStatus;
   user: CurrentUser | null;
   errorCode: string | null;
+  /** サーバーが返したエラー内容(設定不足・DB 接続失敗の原因など。画面に出す) */
+  errorDetail: string | null;
   refetch: () => void;
 }
 
@@ -39,22 +41,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     if (query.isPending) {
-      return { status: "loading", user: null, errorCode: null, refetch };
+      return { status: "loading", user: null, errorCode: null, errorDetail: null, refetch };
     }
     if (query.isSuccess) {
-      return { status: "authenticated", user: query.data, errorCode: null, refetch };
+      return { status: "authenticated", user: query.data, errorCode: null, errorDetail: null, refetch };
     }
 
     const code = query.error instanceof ApiError ? query.error.code : null;
     switch (code) {
       case "not_authenticated":
-        return { status: "unauthenticated", user: null, errorCode: code, refetch };
+        return { status: "unauthenticated", user: null, errorCode: code, errorDetail: null, refetch };
       case "registration_incomplete":
-        return { status: "pending", user: null, errorCode: code, refetch };
+        return { status: "pending", user: null, errorCode: code, errorDetail: null, refetch };
       case "inactive_user":
-        return { status: "inactive", user: null, errorCode: code, refetch };
+        return { status: "inactive", user: null, errorCode: code, errorDetail: null, refetch };
       default:
-        return { status: "error", user: null, errorCode: code, refetch };
+        return {
+          status: "error",
+          user: null,
+          errorCode: code,
+          errorDetail: query.error instanceof ApiError ? query.error.detail : null,
+          refetch,
+        };
     }
     // query.refetch は TanStack Query が安定した参照を返すため依存配列に含めない
     // eslint-disable-next-line react-hooks/exhaustive-deps

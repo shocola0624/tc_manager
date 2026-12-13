@@ -3,8 +3,10 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from auth.config import AuthSettings
 from auth.discord_client import DiscordBotClient, DiscordOAuthClient
@@ -32,12 +34,44 @@ from routers.tasks import router as tasks_router
 from routers.users import router as users_router
 
 
+def _settings_problem(exc: ValidationError) -> str:
+    """設定の読み込み失敗を、足りない/不正な環境変数の名前にして返す(値は出さない)。"""
+    missing, invalid = [], []
+    for err in exc.errors():
+        name = str(err["loc"][0]).upper() if err["loc"] else "(不明)"
+        (missing if err["type"] == "missing" else invalid).append(name)
+    parts = []
+    if missing:
+        parts.append("設定されていません: " + ", ".join(missing))
+    if invalid:
+        parts.append("値が不正です: " + ", ".join(invalid))
+    return " / ".join(parts)
+
+
 def create_app() -> FastAPI:
-    auth_settings = AuthSettings()
-    db_settings = DbSettings()
+    # 設定が足りなくてもアプリは落とさず、全リクエストに「何が足りないか」を返す
+    # (Vercel の汎用エラー画面ではなく、画面にエラー内容を出すため)。
+    problems: list[str] = []
+    auth_settings = db_settings = None
+    try:
+        auth_settings = AuthSettings()
+    except ValidationError as exc:
+        problems.append(_settings_problem(exc))
+    try:
+        db_settings = DbSettings()
+    except ValidationError as exc:
+        problems.append(_settings_problem(exc))
+    startup_error = (
+        {"code": "server_misconfigured", "detail": " / ".join(problems)} if problems else None
+    )
+    if startup_error and db_settings is None and len(problems) == 1:
+        startup_error["code"] = "database_not_configured"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if startup_error:
+            yield
+            return
         async with httpx.AsyncClient(timeout=10.0) as http_client:
             app.state.auth_settings = auth_settings
             app.state.http_client = http_client
@@ -60,13 +94,32 @@ def create_app() -> FastAPI:
             yield
 
     app = FastAPI(title="Techspresso for Students API", lifespan=lifespan)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[auth_settings.frontend_base_url],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+
+    if startup_error:
+
+        @app.middleware("http")
+        async def _report_startup_error(request: Request, call_next):
+            if request.method == "OPTIONS":
+                return await call_next(request)
+            return JSONResponse(status_code=503, content={"error": startup_error})
+
+    if auth_settings is not None:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[auth_settings.frontend_base_url],
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+    else:
+        # 設定が読めない間だけ。エラー内容を別オリジンの画面(開発時)から読めるようにする
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origin_regex=".*",
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     install_exception_handlers(app)
     app.include_router(auth_router)
     app.include_router(discord_interactions_router)

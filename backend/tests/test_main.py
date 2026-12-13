@@ -100,10 +100,48 @@ def test_every_api_route_requires_login(app_module):
     assert unprotected == []
 
 
-def test_app_refuses_to_start_without_database_url(app_module, monkeypatch):
-    """正は Postgres。DATABASE_URL が無いまま黙って別の保存先で動くことはしない。"""
-    import pydantic
+def _boot(app_module):
+    importlib.reload(app_module)
+    return TestClient(app_module.app)
 
+
+def test_missing_database_url_shows_what_is_missing_instead_of_crashing(app_module, monkeypatch):
+    """設定が足りなくてもアプリは起動し、画面に出せる形で原因を返す(Vercel の汎用エラーにしない)。"""
     monkeypatch.delenv("DATABASE_URL")
-    with pytest.raises(pydantic.ValidationError):
-        importlib.reload(app_module)
+    with _boot(app_module) as client:
+        for path in ("/auth/me", "/api/users", "/auth/discord/login"):
+            r = client.get(path)
+            assert r.status_code == 503, path
+            assert r.json()["error"] == {
+                "code": "database_not_configured",
+                "detail": "設定されていません: DATABASE_URL",
+            }
+
+
+def test_several_missing_settings_are_listed_without_values(app_module, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL")
+    monkeypatch.delenv("DISCORD_CLIENT_SECRET")
+    with _boot(app_module) as client:
+        error = client.get("/auth/me").json()["error"]
+    assert error["code"] == "server_misconfigured"
+    assert "DATABASE_URL" in error["detail"] and "DISCORD_CLIENT_SECRET" in error["detail"]
+    assert "dummy" not in error["detail"]  # 他の設定の値は出さない
+
+
+def test_database_connection_failure_is_reported_with_its_reason(app_module, monkeypatch):
+    """DB に繋がらないときは 500 ではなく 503 と原因を返す。接続 URL やパスワードは伏せる。"""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:secretpw@127.0.0.1:1/dummy?connect_timeout=2")
+    with _boot(app_module) as client:
+        # 認証の前に DB へ触る経路を使う: 未ログインの /api/users は 401 になるため、
+        # users の取得を直接呼ぶ代わりに、アプリの例外ハンドラへ OperationalError を流す
+        import psycopg
+
+        @client.app.get("/_boom")
+        async def boom():
+            raise psycopg.OperationalError("connection failed: postgresql://user:secretpw@host/db password=secretpw")
+
+        r = client.get("/_boom")
+    assert r.status_code == 503
+    body = r.json()["error"]
+    assert body["code"] == "database_unavailable"
+    assert "secretpw" not in body["detail"] and "postgresql://" not in body["detail"]
