@@ -70,9 +70,19 @@ class DbRepository:
         return str(value)
 
     def _convert(self, record: Mapping[str, str]) -> dict[str, object]:
+        record = self._record_in(record)
         self._check_columns(list(record))
         converted = {col: self._to_db(col, val) for col, val in record.items()}
         return {col: val for col, val in converted.items() if val is not _OMIT}
+
+    # ---- 契約の違いを吸収する差し込み口(サブクラスで上書き) -----------------
+    def _record_in(self, record: Mapping[str, str]) -> Mapping[str, str]:
+        """アプリ(シート互換)のレコード → DB の列。既定はそのまま。"""
+        return record
+
+    def _record_out(self, record: dict[str, str]) -> dict[str, str]:
+        """DB の行 → アプリ(シート互換)のレコード。既定はそのまま。"""
+        return record
 
     # ---- 読み取り ---------------------------------------------------------
     def read_all(self) -> list[dict[str, str]]:
@@ -91,7 +101,8 @@ class DbRepository:
         with self._db.connection() as conn:
             cur = conn.execute(query, params)
             names = [d.name for d in cur.description or []]
-            return [dict(zip(names, map(self._from_db, row), strict=True)) for row in cur.fetchall()]
+            rows = [dict(zip(names, map(self._from_db, row), strict=True)) for row in cur.fetchall()]
+        return [self._record_out(row) for row in rows]
 
     # ---- 書き込み ---------------------------------------------------------
     def append(self, record: Mapping[str, str]) -> None:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 
+import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -47,8 +48,17 @@ async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSON
     return _error_response(500, "internal_error", None)
 
 
+async def _integrity_error_handler(request: Request, exc: psycopg.errors.IntegrityError) -> JSONResponse:
+    """DB の制約違反(存在しない参照・重複・範囲外)は、サーバーの故障ではなく入力の問題として返す。"""
+    logger.warning("constraint violation on %s %s: %s", request.method, request.url.path, exc)
+    if isinstance(exc, psycopg.errors.UniqueViolation):
+        return _error_response(409, "conflict", None)
+    return _error_response(422, "validation_error", None)
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     """アプリ全体のエラーレスポンス形式を {"error": {"code": ..., "detail": ...}} に統一する"""
     app.add_exception_handler(HTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
+    app.add_exception_handler(psycopg.errors.IntegrityError, _integrity_error_handler)
     app.add_exception_handler(Exception, _unhandled_exception_handler)

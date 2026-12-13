@@ -82,6 +82,12 @@ class SheetRepository:
         rows = [record_to_row(record, column_index) for record in records]
         self._client.append_rows(self._sheet_name, rows)
 
+    def replace_where(self, equals: Mapping[str, str], records: Sequence[Mapping[str, str]]) -> None:
+        """equals に一致する行を records で入れ替える(DbRepository と同じ呼び口)。
+        Sheets には行ロックがないため、replace_all と同じ競合の余地は残る。"""
+        kept = [r for r in self.read_all() if not all(r.get(k) == v for k, v in equals.items())]
+        self.replace_all([*kept, *({**equals, **dict(r)} for r in records)])
+
     def _find_row(
         self, key_columns: Sequence[str], key_values: Sequence[str]
     ) -> tuple[int, dict[str, str], dict[str, int]]:

@@ -9,20 +9,27 @@ def get_sheets_client(request: Request) -> SheetsClient:
 
 
 def get_activities_current_window_repository(
-    client: SheetsClient = Depends(get_sheets_client),
-) -> ViewBackedRepository:
+    request: Request,
+    client: SheetsClient | None = Depends(get_sheets_client),
+) -> ViewBackedRepository | SheetRepository:
     """直近(過去1週間〜今後)の活動のみの軽量版(CLAUDE.md §9)。view_activities_current
-    が読めなければ activities 全体へ自動フォールバックする。"""
+    が読めなければ activities 全体へ自動フォールバックする。DB 版では行を絞って読めるため
+    ビューは使わない(全件を返す。窓の絞り込みは呼び出し側の用途で足りる)。"""
+    if client is None:
+        return request.app.state.activities_repo
     return ViewBackedRepository(
         client, source_sheet_name="activities", view_sheet_name="view_activities_current"
     )
 
 
 def get_attendance_current_window_repository(
-    client: SheetsClient = Depends(get_sheets_client),
-) -> ViewBackedRepository:
+    request: Request,
+    client: SheetsClient | None = Depends(get_sheets_client),
+) -> ViewBackedRepository | SheetRepository:
     """直近の活動に紐づく出欠のみの軽量版(CLAUDE.md §9)。view_attendance_current が
-    読めなければ attendance 全体へ自動フォールバックする。"""
+    読めなければ attendance 全体へ自動フォールバックする。DB 版はビューを使わず全件を返す。"""
+    if client is None:
+        return request.app.state.attendance_repo
     return ViewBackedRepository(
         client, source_sheet_name="attendance", view_sheet_name="view_attendance_current"
     )

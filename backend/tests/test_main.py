@@ -124,3 +124,20 @@ def test_every_api_route_requires_login(app_module):
         and not depends_on(route.dependant, get_current_user)
     ]
     assert unprotected == []
+
+
+def test_app_boots_on_database_without_sheets_settings(app_module, monkeypatch):
+    """DATABASE_URL があれば、Sheets の設定(スプレッドシート ID・鍵)が無くても起動する。"""
+    import os
+
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL が未設定です")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.delenv("SPREADSHEET_ID")
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_FILE")
+    import main as main_module
+
+    importlib.reload(main_module)
+    with TestClient(main_module.app) as client:
+        assert client.get("/api/users").status_code == 401  # 未ログイン。起動と配線は通っている
