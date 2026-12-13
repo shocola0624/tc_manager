@@ -85,7 +85,7 @@ flowchart LR
 | Vercel の Python から | 標準ドライバ(psycopg)。プーラー付き | **REST API のみ**(トークン+HTTP往復)。公式バインディングは Workers 専用 | 標準ドライバ | HTTP/WebSocket クライアント |
 | トランザクション | フル(複数文) | REST では `batch` のみ。途中で読んで分岐する処理が書けない | フル | 対話型は限定的 |
 | 制約(FK・UNIQUE・CHECK) | 全部 | FK・UNIQUE あり(SQLite) | 全部 | 同左 |
-| 無料枠 | 約0.5〜1GB、一定時間アイドルで停止(要再確認) | 500MB/DB、読み取り 500万・書き込み10万/日(`docs/audit-log-design.md` の引用。要再確認) | 500MB、約1週間無操作で停止(要再確認) | 5GB 級(要再確認) |
+| 無料枠 | 約0.5〜1GB、一定時間アイドルで停止(要再確認) | 500MB/DB、読み取り 500万・書き込み10万/日(旧メモからの引用。要再確認) | 500MB、約1週間無操作で停止(要再確認) | 5GB 級(要再確認) |
 | バックアップ | 履歴からの時点復元(無料枠は期間が短い。要再確認) | Time Travel 7日 | 無料枠は自動バックアップなし(要再確認) | あり |
 | 引継ぎやすさ | 標準 SQL。担当者が一番多い | 独自の運用(wrangler)を覚える | 標準 SQL。管理画面が親切 | 利用者が少ない |
 | Workers からの同期 | `@neondatabase/serverless`(HTTP)で読める | **バインディングで一番簡単** | HTTP は REST 経由 | 可 |
@@ -294,7 +294,7 @@ erDiagram
 
 ## 付録: 参照したコード
 
-`backend/repositories.py`, `backend/sheets/{repository,client,config,assignments_state}.py`, `backend/sheets/schemas/*`, `backend/attendance_service.py`, `backend/discord_bot/write_log.py`, `backend/routers/*`, `workers/src/sheets.ts`, `vercel.json`, `CLAUDE.md` §1・§4・§6・§8・§9・§10, `docs/audit-log-design.md`, `sheets-scaling-prompt.md`。
+`backend/repositories.py`, `backend/sheets/{repository,client,config,assignments_state}.py`, `backend/sheets/schemas/*`, `backend/attendance_service.py`, `backend/discord_bot/write_log.py`, `backend/routers/*`, `workers/src/sheets.ts`, `vercel.json`, `CLAUDE.md` §1・§4・§6・§8・§9・§10, `sheets-scaling-prompt.md`。
 
 ## 付記: 段階2の実装方針(2026-12-13)
 
