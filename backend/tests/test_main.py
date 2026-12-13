@@ -1,42 +1,16 @@
 from __future__ import annotations
 
 import importlib
-import json
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def dummy_service_account_file(tmp_path) -> str:
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    pem = key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
-    ).decode()
-    data = {
-        "type": "service_account",
-        "project_id": "dummy",
-        "private_key_id": "dummy",
-        "private_key": pem,
-        "client_email": "dummy@dummy.iam.gserviceaccount.com",
-        "client_id": "dummy",
-        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
-    }
-    path = tmp_path / "sa.json"
-    path.write_text(json.dumps(data))
-    return str(path)
-
-
-@pytest.fixture
-def app_module(monkeypatch, dummy_service_account_file):
+def app_module(monkeypatch):
     env = {
-        "SPREADSHEET_ID": "dummy-sheet",
-        "GOOGLE_SERVICE_ACCOUNT_FILE": dummy_service_account_file,
+        # 起動時には接続しない(最初のリクエストで接続する)ので、ダミーの URL でよい
+        "DATABASE_URL": "postgresql://user:pass@localhost:5/dummy",
         "DISCORD_CLIENT_ID": "dummy-client",
         "DISCORD_CLIENT_SECRET": "dummy-secret",
         "DISCORD_REDIRECT_URI": "http://localhost:8000/auth/discord/callback",
@@ -126,18 +100,10 @@ def test_every_api_route_requires_login(app_module):
     assert unprotected == []
 
 
-def test_app_boots_on_database_without_sheets_settings(app_module, monkeypatch):
-    """DATABASE_URL があれば、Sheets の設定(スプレッドシート ID・鍵)が無くても起動する。"""
-    import os
+def test_app_refuses_to_start_without_database_url(app_module, monkeypatch):
+    """正は Postgres。DATABASE_URL が無いまま黙って別の保存先で動くことはしない。"""
+    import pydantic
 
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL が未設定です")
-    monkeypatch.setenv("DATABASE_URL", url)
-    monkeypatch.delenv("SPREADSHEET_ID")
-    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_FILE")
-    import main as main_module
-
-    importlib.reload(main_module)
-    with TestClient(main_module.app) as client:
-        assert client.get("/api/users").status_code == 401  # 未ログイン。起動と配線は通っている
+    monkeypatch.delenv("DATABASE_URL")
+    with pytest.raises(pydantic.ValidationError):
+        importlib.reload(app_module)

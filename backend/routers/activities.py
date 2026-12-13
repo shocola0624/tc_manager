@@ -21,7 +21,7 @@ from repositories import (
     get_users_repository,
 )
 from sheets.parsing import parse_records
-from sheets.repository import SheetRepository, ViewBackedRepository
+from sheets.repository import SheetRepository
 from sheets.schemas import Activity, Role, User
 
 from ._common import make_list_router
@@ -39,7 +39,7 @@ _can_manage_activities = require_role(Role.ADMIN, Role.OFFICER)
 
 @router.get("/current-window", response_model=ListResponse[Activity])
 async def list_current_window_activities(
-    repo: ViewBackedRepository = Depends(get_activities_current_window_repository),
+    repo: SheetRepository = Depends(get_activities_current_window_repository),
 ) -> ListResponse[Activity]:
     """直近(過去1週間〜今後)の活動のみを返す軽量版一覧(CLAUDE.md §4・§9)。ホーム画面など
     「次の活動」だけが必要な画面向け。過去の活動を広く見る操作(活動一覧の「過去」タブ等)

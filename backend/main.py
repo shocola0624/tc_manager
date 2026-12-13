@@ -10,17 +10,6 @@ from auth.config import AuthSettings
 from auth.discord_client import DiscordBotClient, DiscordOAuthClient
 from auth.router import router as auth_router
 from auth.session import SessionSigner
-from discord_bot.router import router as discord_interactions_router
-from errors import install_exception_handlers
-from routers.activities import router as activities_router
-from routers.assignments import router as assignments_router
-from routers.attendance import router as attendance_router
-from routers.budget_items import router as budget_items_router
-from routers.shopping_presets import router as shopping_presets_router
-from routers.task_presets import router as task_presets_router
-from routers.items import router as items_router
-from routers.tasks import router as tasks_router
-from routers.users import router as users_router
 from db.adapters import (
     ActivitiesDbRepository,
     AssignmentsDbRepository,
@@ -30,16 +19,22 @@ from db.adapters import (
 from db.config import DbSettings
 from db.connection import Database
 from db.repository import DbRepository
-from sheets.client import SheetsClient
-from sheets.config import Settings as SheetsSettings
-from sheets.repository import AppendOnlyRepository, SheetRepository
+from discord_bot.router import router as discord_interactions_router
+from errors import install_exception_handlers
+from routers.activities import router as activities_router
+from routers.assignments import router as assignments_router
+from routers.attendance import router as attendance_router
+from routers.budget_items import router as budget_items_router
+from routers.items import router as items_router
+from routers.shopping_presets import router as shopping_presets_router
+from routers.task_presets import router as task_presets_router
+from routers.tasks import router as tasks_router
+from routers.users import router as users_router
 
 
 def create_app() -> FastAPI:
     auth_settings = AuthSettings()
     db_settings = DbSettings()
-    # DB を使うときは Sheets の設定(スプレッドシート ID・鍵)を要求しない
-    sheets_settings = None if db_settings.database_url else SheetsSettings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -50,32 +45,17 @@ def create_app() -> FastAPI:
             app.state.oauth_client = DiscordOAuthClient(auth_settings, http_client)
             app.state.bot_client = DiscordBotClient(auth_settings, http_client)
 
-            if db_settings.database_url:
-                db = Database(db_settings.database_url)
-                app.state.sheets_client = None
-                app.state.users_repo = UsersDbRepository(db)
-                app.state.items_repo = DbRepository(db, "items")
-                app.state.activities_repo = ActivitiesDbRepository(db)
-                app.state.attendance_repo = DbRepository(db, "rsvps")
-                app.state.assignments_repo = AssignmentsDbRepository(db)
-                app.state.budget_items_repo = BudgetItemsDbRepository(db)
-                app.state.shopping_presets_repo = DbRepository(db, "shopping_presets")
-                app.state.task_presets_repo = DbRepository(db, "task_presets")
-                app.state.tasks_repo = DbRepository(db, "tasks")
-                app.state.task_assignees_repo = DbRepository(db, "task_assignees")
-            else:
-                sheets_client = SheetsClient.from_settings(sheets_settings)
-                app.state.sheets_client = sheets_client
-                app.state.users_repo = SheetRepository(sheets_client, "users")
-                app.state.items_repo = SheetRepository(sheets_client, "items")
-                app.state.activities_repo = SheetRepository(sheets_client, "activities")
-                app.state.attendance_repo = SheetRepository(sheets_client, "attendance")
-                app.state.assignments_repo = AppendOnlyRepository(sheets_client, "assignments")
-                app.state.budget_items_repo = SheetRepository(sheets_client, "budget_items")
-                app.state.shopping_presets_repo = SheetRepository(sheets_client, "shopping_presets")
-                app.state.task_presets_repo = SheetRepository(sheets_client, "task_presets")
-                app.state.tasks_repo = SheetRepository(sheets_client, "tasks")
-                app.state.task_assignees_repo = SheetRepository(sheets_client, "task_assignees")
+            db = Database(db_settings.database_url)
+            app.state.users_repo = UsersDbRepository(db)
+            app.state.items_repo = DbRepository(db, "items")
+            app.state.activities_repo = ActivitiesDbRepository(db)
+            app.state.attendance_repo = DbRepository(db, "rsvps")
+            app.state.assignments_repo = AssignmentsDbRepository(db)
+            app.state.budget_items_repo = BudgetItemsDbRepository(db)
+            app.state.shopping_presets_repo = DbRepository(db, "shopping_presets")
+            app.state.task_presets_repo = DbRepository(db, "task_presets")
+            app.state.tasks_repo = DbRepository(db, "tasks")
+            app.state.task_assignees_repo = DbRepository(db, "task_assignees")
 
             yield
 
