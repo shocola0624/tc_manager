@@ -30,7 +30,7 @@ import { TasksPage } from "./tasks/TasksPage";
  * (または ApiError.code)から正規化したものを使う。
  */
 export function AppRouter() {
-  const { status, errorCode } = useAuth();
+  const { status, errorCode, errorDetail } = useAuth();
   const { t } = useI18n();
 
   if (status === "loading") {
@@ -38,7 +38,7 @@ export function AppRouter() {
   }
 
   if (status === "error") {
-    return <ErrorPage code={errorCode} />;
+    return <ErrorPage code={errorCode} detail={errorDetail} />;
   }
 
   return (

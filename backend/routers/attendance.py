@@ -14,7 +14,7 @@ from repositories import (
     get_items_repository,
 )
 from sheets.parsing import parse_records
-from sheets.repository import SheetRepository, ViewBackedRepository
+from sheets.repository import SheetRepository
 from sheets.schemas import Attendance, AttendanceStatus, User
 
 from ._common import make_list_router
@@ -30,7 +30,7 @@ router = make_list_router(
 
 @router.get("/current-window", response_model=ListResponse[Attendance])
 async def list_current_window_attendance(
-    repo: ViewBackedRepository = Depends(get_attendance_current_window_repository),
+    repo: SheetRepository = Depends(get_attendance_current_window_repository),
 ) -> ListResponse[Attendance]:
     """直近(過去1週間〜今後)の活動に紐づく出欠のみを返す軽量版一覧(CLAUDE.md §4・§9)。
     ホーム画面など「次の活動」だけが必要な画面向け。全件が必要な場合は GET /api/attendance

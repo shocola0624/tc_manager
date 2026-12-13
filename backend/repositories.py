@@ -1,31 +1,20 @@
-from fastapi import Depends, Request
+from fastapi import Request
 
-from sheets.client import SheetsClient
-from sheets.repository import AppendOnlyRepository, SheetRepository, ViewBackedRepository
+from sheets.repository import SheetRepository
 
-
-def get_sheets_client(request: Request) -> SheetsClient:
-    return request.app.state.sheets_client
+# 正は Postgres(main.py が app.state に実装を置く)。型注釈の SheetRepository は
+# 呼び口(read_all / append / update_by_key ...)を指す名前として残している。
 
 
-def get_activities_current_window_repository(
-    client: SheetsClient = Depends(get_sheets_client),
-) -> ViewBackedRepository:
-    """直近(過去1週間〜今後)の活動のみの軽量版(CLAUDE.md §9)。view_activities_current
-    が読めなければ activities 全体へ自動フォールバックする。"""
-    return ViewBackedRepository(
-        client, source_sheet_name="activities", view_sheet_name="view_activities_current"
-    )
+def get_activities_current_window_repository(request: Request) -> SheetRepository:
+    """ホーム画面向けの「直近の活動」。DB は全件を速く読めるので、窓の絞り込みはせず
+    activities をそのまま返す(旧: Sheets の FILTER ビュー view_activities_current)。"""
+    return request.app.state.activities_repo
 
 
-def get_attendance_current_window_repository(
-    client: SheetsClient = Depends(get_sheets_client),
-) -> ViewBackedRepository:
-    """直近の活動に紐づく出欠のみの軽量版(CLAUDE.md §9)。view_attendance_current が
-    読めなければ attendance 全体へ自動フォールバックする。"""
-    return ViewBackedRepository(
-        client, source_sheet_name="attendance", view_sheet_name="view_attendance_current"
-    )
+def get_attendance_current_window_repository(request: Request) -> SheetRepository:
+    """ホーム画面向けの出欠。attendance(rsvps)をそのまま返す(旧: view_attendance_current)。"""
+    return request.app.state.attendance_repo
 
 
 def get_users_repository(request: Request) -> SheetRepository:
@@ -44,7 +33,7 @@ def get_attendance_repository(request: Request) -> SheetRepository:
     return request.app.state.attendance_repo
 
 
-def get_assignments_repository(request: Request) -> AppendOnlyRepository:
+def get_assignments_repository(request: Request) -> SheetRepository:
     return request.app.state.assignments_repo
 
 

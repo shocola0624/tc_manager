@@ -48,11 +48,8 @@ def _assignees_for(assignees_repo: SheetRepository, task_id: str) -> list[TaskAs
 def _replace_assignees(
     assignees_repo: SheetRepository, task_id: str, assignees: list[TaskAssigneeInput]
 ) -> None:
-    kept = [row for row in assignees_repo.read_all() if row.get("task_id") != task_id]
-    new_rows = [
-        {"task_id": task_id, "member_id": a.member_id or "", "label": a.label or ""} for a in assignees
-    ]
-    assignees_repo.replace_all([*kept, *new_rows])
+    new_rows = [{"member_id": a.member_id or "", "label": a.label or ""} for a in assignees]
+    assignees_repo.replace_where({"task_id": task_id}, new_rows)
 
 
 def _resolve_member_assignees(users_repo: SheetRepository, assignees: list[TaskAssigneeInput]) -> list[User]:

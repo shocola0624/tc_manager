@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import re
 
+import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -47,8 +49,38 @@ async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSON
     return _error_response(500, "internal_error", None)
 
 
+async def _integrity_error_handler(request: Request, exc: psycopg.errors.IntegrityError) -> JSONResponse:
+    """DB の制約違反(存在しない参照・重複・範囲外)は、サーバーの故障ではなく入力の問題として返す。"""
+    logger.warning("constraint violation on %s %s: %s", request.method, request.url.path, exc)
+    if isinstance(exc, psycopg.errors.UniqueViolation):
+        return _error_response(409, "conflict", None)
+    return _error_response(422, "validation_error", None)
+
+
+_SECRET_PATTERNS = [
+    (re.compile(r"[a-z]+://\S+"), "<接続先>"),
+    (re.compile(r"(?i)password\s*=\s*\S+"), "password=<伏せ字>"),
+]
+
+
+def _safe_db_message(exc: Exception) -> str:
+    """DB のエラー文から、接続 URL とパスワードを伏せて1行にする(画面に出すため)。"""
+    text = " ".join(str(exc).split()) or type(exc).__name__
+    for pattern, replacement in _SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text[:300]
+
+
+async def _database_unavailable_handler(request: Request, exc: psycopg.OperationalError) -> JSONResponse:
+    """DB に接続できない・途中で切れた。アプリの故障ではなく接続の問題として、内容つきで返す。"""
+    logger.error("database unavailable on %s %s: %s", request.method, request.url.path, exc)
+    return _error_response(503, "database_unavailable", _safe_db_message(exc))
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     """アプリ全体のエラーレスポンス形式を {"error": {"code": ..., "detail": ...}} に統一する"""
     app.add_exception_handler(HTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
+    app.add_exception_handler(psycopg.errors.IntegrityError, _integrity_error_handler)
+    app.add_exception_handler(psycopg.OperationalError, _database_unavailable_handler)
     app.add_exception_handler(Exception, _unhandled_exception_handler)

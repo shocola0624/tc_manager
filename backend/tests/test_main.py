@@ -1,42 +1,16 @@
 from __future__ import annotations
 
 import importlib
-import json
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def dummy_service_account_file(tmp_path) -> str:
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    pem = key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
-    ).decode()
-    data = {
-        "type": "service_account",
-        "project_id": "dummy",
-        "private_key_id": "dummy",
-        "private_key": pem,
-        "client_email": "dummy@dummy.iam.gserviceaccount.com",
-        "client_id": "dummy",
-        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
-    }
-    path = tmp_path / "sa.json"
-    path.write_text(json.dumps(data))
-    return str(path)
-
-
-@pytest.fixture
-def app_module(monkeypatch, dummy_service_account_file):
+def app_module(monkeypatch):
     env = {
-        "SPREADSHEET_ID": "dummy-sheet",
-        "GOOGLE_SERVICE_ACCOUNT_FILE": dummy_service_account_file,
+        # 起動時には接続しない(最初のリクエストで接続する)ので、ダミーの URL でよい
+        "DATABASE_URL": "postgresql://user:pass@localhost:5/dummy",
         "DISCORD_CLIENT_ID": "dummy-client",
         "DISCORD_CLIENT_SECRET": "dummy-secret",
         "DISCORD_REDIRECT_URI": "http://localhost:8000/auth/discord/callback",
@@ -124,3 +98,50 @@ def test_every_api_route_requires_login(app_module):
         and not depends_on(route.dependant, get_current_user)
     ]
     assert unprotected == []
+
+
+def _boot(app_module):
+    importlib.reload(app_module)
+    return TestClient(app_module.app)
+
+
+def test_missing_database_url_shows_what_is_missing_instead_of_crashing(app_module, monkeypatch):
+    """設定が足りなくてもアプリは起動し、画面に出せる形で原因を返す(Vercel の汎用エラーにしない)。"""
+    monkeypatch.delenv("DATABASE_URL")
+    with _boot(app_module) as client:
+        for path in ("/auth/me", "/api/users", "/auth/discord/login"):
+            r = client.get(path)
+            assert r.status_code == 503, path
+            assert r.json()["error"] == {
+                "code": "database_not_configured",
+                "detail": "設定されていません: DATABASE_URL",
+            }
+
+
+def test_several_missing_settings_are_listed_without_values(app_module, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL")
+    monkeypatch.delenv("DISCORD_CLIENT_SECRET")
+    with _boot(app_module) as client:
+        error = client.get("/auth/me").json()["error"]
+    assert error["code"] == "server_misconfigured"
+    assert "DATABASE_URL" in error["detail"] and "DISCORD_CLIENT_SECRET" in error["detail"]
+    assert "dummy" not in error["detail"]  # 他の設定の値は出さない
+
+
+def test_database_connection_failure_is_reported_with_its_reason(app_module, monkeypatch):
+    """DB に繋がらないときは 500 ではなく 503 と原因を返す。接続 URL やパスワードは伏せる。"""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:secretpw@127.0.0.1:1/dummy?connect_timeout=2")
+    with _boot(app_module) as client:
+        # 認証の前に DB へ触る経路を使う: 未ログインの /api/users は 401 になるため、
+        # users の取得を直接呼ぶ代わりに、アプリの例外ハンドラへ OperationalError を流す
+        import psycopg
+
+        @client.app.get("/_boom")
+        async def boom():
+            raise psycopg.OperationalError("connection failed: postgresql://user:secretpw@host/db password=secretpw")
+
+        r = client.get("/_boom")
+    assert r.status_code == 503
+    body = r.json()["error"]
+    assert body["code"] == "database_unavailable"
+    assert "secretpw" not in body["detail"] and "postgresql://" not in body["detail"]
