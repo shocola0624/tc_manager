@@ -6,19 +6,21 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
+from db.audit import set_actor
 from discord_bot.write_log import log_write
 from errors import AppError
 from sheets.repository import SheetRepository
 from sheets.schemas import User
+from timeutil import now_iso8601
 
 from .config import AuthSettings
 from .dependencies import (
+    ensure_guild_member,
     find_raw_user,
     get_auth_settings,
     get_bot_client,
     get_current_user,
     get_oauth_client,
-    ensure_guild_member,
     get_signer,
     get_users_repository,
     resolve_current_user,
@@ -34,7 +36,6 @@ from .session import (
     clear_cookie,
     set_cookie,
 )
-from timeutil import now_iso8601
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -97,6 +98,7 @@ async def callback(
     if not membership_check_failed and role_ids is None:
         return failure("not_member")
 
+    set_actor(discord_user.id)
     raw_user = find_raw_user(users_repo, discord_user.id)
 
     if raw_user is None or not raw_user.get("registered_at", "").strip():
@@ -170,6 +172,7 @@ async def register(
     if pending_payload is None or "discord_user_id" not in pending_payload:
         raise AppError(401, "registration_session_expired", "registration session expired")
     discord_user_id = pending_payload["discord_user_id"]
+    set_actor(discord_user_id)
 
     raw_user = find_raw_user(users_repo, discord_user_id)
     if raw_user is not None and raw_user.get("registered_at", "").strip():

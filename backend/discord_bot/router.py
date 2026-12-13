@@ -12,6 +12,7 @@ from attendance_service import set_attendance
 from auth.config import AuthSettings
 from auth.dependencies import find_raw_user
 from auth.discord_client import DiscordBotClient
+from db.audit import set_actor
 from sheets.repository import SheetRepository
 from sheets.schemas import AttendanceStatus, User
 
@@ -81,6 +82,7 @@ async def _handle_attendance_button(
             )
             return
 
+        set_actor(discord_user_id)
         user = _resolve_active_user(users_repo, discord_user_id)
         if user is None:
             await send_followup(

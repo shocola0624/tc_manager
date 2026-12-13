@@ -190,3 +190,51 @@ def test_reminder_log_blocks_duplicate_send(database) -> None:
     repo.append(row)
     with pytest.raises(psycopg.errors.UniqueViolation):
         repo.append(row)
+
+
+# ---- audit_log(変更の履歴) -------------------------------------------------
+def _audit(database, table=None):
+    with database.connection() as conn:
+        q = "SELECT actor_id, table_name, row_key, operation, before, after FROM audit_log"
+        params = ()
+        if table:
+            q += " WHERE table_name = %s"
+            params = (table,)
+        return conn.execute(q + " ORDER BY id", params).fetchall()
+
+
+def test_repository_writes_leave_audit_rows_with_the_actor(database):
+    from db.audit import set_actor
+    from db.repository import DbRepository
+
+    repo = DbRepository(database, "users")
+    set_actor("u-actor")
+    repo.append({"discord_user_id": "u1", "name": "山田 太郎", "role": "member"})
+    repo.update_by_key("discord_user_id", "u1", {"name": "山田 次郎"})
+    repo.upsert_by_key("discord_user_id", "u1", {"name": "山田 次郎", "role": "member", "grade": "26B"})
+
+    rows = _audit(database, "users")
+    assert [r[3] for r in rows] == ["insert", "update", "update"]
+    assert all(r[0] == "u-actor" and r[2] == "u1" for r in rows)
+    assert rows[1][4]["name"] == "山田 太郎" and rows[1][5]["name"] == "山田 次郎"
+    assert rows[2][5]["grade"] == "26B"
+
+
+def test_delete_and_replace_where_are_audited_without_noise(database):
+    from db.audit import set_actor
+    from db.repository import DbRepository
+
+    set_actor("u-actor")
+    users = DbRepository(database, "users")
+    users.append({"discord_user_id": "u1", "name": "A", "role": "member"})
+    assert users.delete_by_keys(["discord_user_id"], ["u1"]) == 1
+    rows = _audit(database, "users")
+    assert [r[3] for r in rows] == ["insert", "delete"]
+    assert rows[1][4]["name"] == "A" and rows[1][5] is None
+
+
+def test_excluded_tables_are_not_audited(database):
+    from db.repository import DbRepository
+
+    DbRepository(database, "sync_runs").append({"status": "running"})
+    assert _audit(database) == []

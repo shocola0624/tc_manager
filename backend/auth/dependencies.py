@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import Depends, Request
 from pydantic import ValidationError
 
+from db.audit import set_actor
 from errors import AppError
 from repositories import get_users_repository
 from sheets.repository import SheetRepository
@@ -129,6 +130,7 @@ async def get_current_user(
 ) -> User:
     user = resolve_current_user(identity, users_repo)
     await ensure_guild_member(request, bot_client, identity)
+    set_actor(user.discord_user_id)  # 以降の変更を audit_log に「この人が」と残す
     return user
 
 

@@ -17,6 +17,7 @@ from psycopg.types.json import Jsonb
 
 from errors import AppError
 
+from .audit import write_audit
 from .connection import Database
 from .repository import DbRepository
 
@@ -209,6 +210,11 @@ class BudgetItemsDbRepository:
                 "budget_item_id": row[0], "activity_id": row[1], "label": row[2],
                 "amount_jpy": str(row[3]), "is_active": "TRUE" if row[4] else "FALSE",
             }
+            write_audit(
+                conn, "budget_lines", key_value, "delete",
+                {"budget_item_id": row[0], "activity_id": row[1], "label": row[2], "amount_jpy": row[3], "is_active": row[4]},
+                None,
+            )
             merged = {**current, **record}
             self._shopping._insert(
                 conn, self._shopping._convert({k: v for k, v in merged.items() if k in self._SHOPPING_FIELDS})

@@ -19,7 +19,7 @@ def _format_record(record: Mapping[str, str]) -> str:
     return text[:_MAX_FIELD_LEN]
 
 
-async def _post_write_log(
+async def _post_failure_notice(
     bot_client: DiscordBotClient,
     channel_id: str,
     *,
@@ -30,13 +30,15 @@ async def _post_write_log(
     record: Mapping[str, str],
     error: Exception | None,
 ) -> None:
-    """スプレッドシートへの書き込み結果を Discord のログチャンネルへ投稿する。
+    """書き込みの失敗を Discord のチャンネルへ知らせる(運用者向け。チャンネルが未設定なら何もしない)。
 
-    運用者向けの内部診断ログであり、CLAUDE.md §7 が対象とする部員向け表示文言では
-    ないため translate() は通さない(エラー内容自体が非翻訳の技術的文字列でもある)。
-    投稿自体の失敗(チャンネル未設定・Bot権限不足等)は握りつぶし、呼び出し元の
+    成功した書き込みは Discord に出さない。誰が何をどう変えたかは DB の audit_log に残る。
+    部員向けの表示文言ではないため translate() は通さない(エラー内容も技術的な文字列)。
+    投稿自体の失敗(チャンネルの削除・Bot権限不足等)は握りつぶし、呼び出し元の
     書き込み結果には影響させない(discord_bot/notifications.py と同じベストエフォート方針)。
     """
+    if not channel_id:
+        return
     if error is None:
         embed = {
             "color": _COLOR_SUCCESS,
@@ -71,16 +73,16 @@ async def log_write(
     operation: str,
     record: Mapping[str, str],
 ) -> None:
-    """スプレッドシートへの書き込みを実行し、成功・失敗のいずれも Discord のログ
-    チャンネルへ通知する(CLAUDE.md 追加要件: 全書き込みの実行者・内容・失敗理由をログする)。
+    """書き込みを実行し、失敗したときだけ Discord のチャンネルへ知らせる(未設定なら知らせない)。
 
-    write_fn 内で例外が発生した場合は失敗ログを投稿したうえで例外を再送出する。
+    変更の履歴(誰が・いつ・何を)は DB の audit_log にリポジトリが残すので、ここでは扱わない。
+    write_fn 内で例外が発生した場合は失敗を知らせたうえで例外を再送出する。
     呼び出し元の既存のエラーハンドリング(AppError への変換等)は変えない。
     """
     try:
         write_fn()
     except Exception as exc:
-        await _post_write_log(
+        await _post_failure_notice(
             bot_client,
             channel_id,
             actor_name=actor_name,
@@ -91,14 +93,3 @@ async def log_write(
             error=exc,
         )
         raise
-    else:
-        await _post_write_log(
-            bot_client,
-            channel_id,
-            actor_name=actor_name,
-            actor_id=actor_id,
-            sheet_name=sheet_name,
-            operation=operation,
-            record=record,
-            error=None,
-        )
