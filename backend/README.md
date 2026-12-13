@@ -1,12 +1,14 @@
-# Techspresso for Students — バックエンド
+# サークルマネジメントアプリ — バックエンド
 
-コーヒーサークルの管理アプリのバックエンド(FastAPI)。設計方針はリポジトリルートの `CLAUDE.md` を参照。
+FastAPI で書いた API。画面(`frontend/`)と Discord からのボタン操作を受けて、データ(Postgres)を読み書きする。全体の構成は、リポジトリルートの [README.md](../README.md) を参照。
 
-Google スプレッドシートがデータの正であり、このバックエンドは以下のみを担当する。
+担当するのは次の3つ。
 
-- Discord OAuth2 によるログイン・初回登録
-- バリデーション付きの Sheets 書き込み口
-- 横断的な結合ビューの生成(後続フェーズ)
+- Discord OAuth2 によるログインと、初回登録
+- 権限の確認と、入力の検証つきの読み書き(活動日・出欠・持ち物・器具の割り当て・タスク・買い物と予算)
+- Discord Interactions(出欠ボタン)の受け口
+
+データの正は Postgres(Neon)。`DATABASE_URL` が無いと、起動時にエラーを返す。スプレッドシートはこのバックエンドから使っていない。
 
 ## セットアップ
 
@@ -18,27 +20,36 @@ pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-`.env` を編集して以下を埋める。
+`.env` に次の値を入れる。名前だけを下の表にまとめ、取得方法は各節に書く。値は秘密なので、コミットしない(`.env` は `.gitignore` 済み)。本番の値は Vercel の環境変数に置く。
 
-### Google Sheets
+| 変数 | 必須 | 内容 |
+|---|---|---|
+| `DATABASE_URL` | ○ | Postgres の接続文字列(下の「データベース」) |
+| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` / `DISCORD_REDIRECT_URI` | ○ | Discord OAuth2(ログイン) |
+| `DISCORD_BOT_TOKEN` / `DISCORD_GUILD_ID` | ○ | Bot とサークルのサーバー |
+| `DISCORD_PUBLIC_KEY` | ○ | Interactions の署名検証 |
+| `DISCORD_ANNOUNCE_CHANNEL_ID` / `DISCORD_CONFIRM_ANNOUNCE_CHANNEL_ID` | ○ | 告知と、確定情報の投稿先チャンネル |
+| `DISCORD_ADMIN_ROLE_ID` / `DISCORD_OFFICER_ROLE_ID` | | 管理者・幹部に対応する Discord のロール |
+| `DISCORD_LOG_CHANNEL_ID` | | 書き込みの失敗の通知先 |
+| `SESSION_SECRET_KEY` / `FRONTEND_BASE_URL` / `COOKIE_SECURE` | ○ | ログイン状態と画面との連携(下の「セッション」) |
+| `TEST_DATABASE_URL` | | DB を使うテスト用(未設定ならそのテストは飛ばす) |
 
-| 変数 | 内容 |
-|---|---|
-| `SPREADSHEET_ID` | 対象スプレッドシートの ID(URL の `/d/` と `/edit` の間) |
-| `GOOGLE_SERVICE_ACCOUNT_FILE` | サービスアカウントの秘密鍵 JSON ファイルへのパス。**コミットしないこと**(`.gitignore` で `secrets/` を除外済み) |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | サービスアカウントの秘密鍵 JSON の**中身**(全体を1つの文字列で)。Vercel のようにファイルを置けない環境ではこちらを使う。`GOOGLE_SERVICE_ACCOUNT_FILE` と、どちらか一方があればよい。両方あるときは JSON を優先する |
+必須の変数が足りないときは、アプリは落ちずに、足りない変数の名前を全リクエストへのエラーとして返す。
 
-サービスアカウントを作成したら、対象スプレッドシートをそのサービスアカウントのメールアドレス(`xxx@xxx.iam.gserviceaccount.com`)に編集者として共有すること。
+### データベース(Postgres)
 
-### 読み取り専用ビューのセットアップ(パフォーマンス最適化)
-
-ホーム画面など「直近の活動」だけが必要な画面は、スプレッドシート内に `FILTER` 数式で用意した読み取り専用ビュー(`view_activities_current` / `view_attendance_current` / `view_assignments_current`)から読む(CLAUDE.md §4・§9)。`.env` を設定したら一度だけ実行すること(既に存在する場合はヘッダー・数式を上書きするだけなので、列を増やしたときの再実行も安全)。
+- 接続先は `DATABASE_URL`。Neon なら、プーラー経由の URL を使う。
+- 表の定義は `db/migrations/NNNN_*.sql`。スキーマを変えるときは、番号付きの SQL を足す(既存のファイルは書き換えない)。
+- 適用は次のコマンド。本番へは、GitHub の Actions 画面から **DB migrate** を手動で実行する。
 
 ```bash
-python scripts/setup_read_views.py
+cd backend && DATABASE_URL=... python -m db.migrate
 ```
 
-ビューが読めない・空の場合は自動的に元のシート全体へフォールバックするため、このスクリプトを実行し忘れてもアプリは動く(ただし最適化は効かない)。
+- 形の違う表(活動日の対象者、器具の割り当て、予算、サークル所有の持ち物)は、`db/adapters.py` が、ルータの期待する形に見せる。
+- 書き込みの履歴(誰が・いつ・何を、変更前後の値つき)は、`audit_log` 表に自動で残る(`db/audit.py`)。
+- Workers(`workers/`)も同じ DB を使う。表の設計は [docs/db-redesign.md](../docs/db-redesign.md)。
+- スプレッドシートを、DB から書き出す読み取り用のコピーにする機能は、まだない。
 
 ### Discord OAuth2 / Bot
 
@@ -64,7 +75,7 @@ python scripts/setup_read_views.py
 9. 「活動を確定する」ボタンで投稿する確定情報(器具・予算・タスク等をまとめた長文)は上記とは別のチャンネルに投稿する想定。投稿先チャンネルの ID を `.env` の `DISCORD_CONFIRM_ANNOUNCE_CHANNEL_ID` に設定する(同じチャンネルにしたい場合は `DISCORD_ANNOUNCE_CHANNEL_ID` と同じ値でよい)
 10. 変更の履歴(誰が・いつ・何を、変更前後の値つき)は DB の `audit_log` に自動で残る。Discord には**書き込みの失敗だけ**を通知する。通知先チャンネルの ID は `.env` の `DISCORD_LOG_CHANNEL_ID`(**任意**。未設定なら通知しない。チャンネルを消した場合も、通知の投稿が失敗するだけでアプリは動く)
 
-ロールの自動割り当ては **ログインのたびに** Discord 側のロールと再同期される。シート上で `role` 列を手動編集しても、次回ログイン時に Discord 側の状態で上書きされる点に注意(CLAUDE.md §6)。
+ロールの自動割り当ては **ログインのたびに** Discord 側のロールと再同期される。DB の `users` 表の `role` を手で書き換えても、次回ログイン時に Discord 側の状態で上書きされる点に注意(CLAUDE.md §6)。
 
 ### Interactions エンドポイント(出欠ボタン)
 
@@ -76,7 +87,9 @@ Discord は Gateway (WebSocket) ではなく HTTP で Interaction を送って�
 
 ### 常駐しない構成についての既知の制約
 
-出欠ボタン応答は「deferred response を即返す → バックグラウンドで Sheets 更新 → follow-up 送信」という非同期フローで実装しており(CLAUDE.md §3)、後段の処理は FastAPI の `BackgroundTasks`(1リクエストのライフサイクル内で完結し、常駐ワーカーを新設するものではない)で行っている。これは `uvicorn` のような常時起動プロセスを前提とした仕組みであり、将来 Cloudflare Workers / Vercel Functions のようなレスポンス送信後に処理が打ち切られる環境へ移行する場合は、`ctx.waitUntil()` 等プラットフォーム固有の仕組みへの置き換えが別途必要になる。
+出欠ボタンの応答は、「deferred response を即返す → バックグラウンドで DB を更新 → follow-up を送る」という非同期の流れで実装している(CLAUDE.md §3)。後段の処理は FastAPI の `BackgroundTasks`(1リクエストの中で完結し、常駐ワーカーは作らない)で動かしている。
+
+これは、レスポンスを返したあとも処理が続く実行環境を前提にした仕組みで、レスポンス送信後に処理が打ち切られる環境(Vercel Functions など)では、後段が最後まで走らない可能性がある。本番の Vercel での実際の挙動は、この README の時点では確認していない。ボタンを押しても follow-up の返信が届かないときは、まずこの点を疑う。
 
 ### セッション / フロントエンド連携
 
@@ -85,17 +98,6 @@ Discord は Gateway (WebSocket) ではなく HTTP で Interaction を送って�
 | `SESSION_SECRET_KEY` | セッション Cookie の署名鍵。以下で生成できる:<br>`python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `FRONTEND_BASE_URL` | フロントエンドのオリジン。ログイン完了後のリダイレクト先、および CORS の許可オリジンとして使う(例: `http://localhost:5173`) |
 | `COOKIE_SECURE` | セッション Cookie の `Secure` 属性。ローカル開発(http)では `false`、本番(https)では `true` にする |
-
-## データベース(Postgres)
-
-正のデータは Postgres に置く方針(`docs/db-redesign.md`)。
-
-- **アプリの正は Postgres。`DATABASE_URL` が無ければ起動時にエラーになる**(Sheets へ黙って戻ることはしない)。スプレッドシートは、将来は DB から書き出す読み取り用のコピーになる(段階5)。
-- 形の違う表(`activities` の対象者、`assignments`、`budget_items`、`users` の `CIRCLE`)は `db/adapters.py` が、既存のルータが期待するレコードの形に見せる。API の形は変わらない。
-- **注意**: Workers(リマインダー・カレンダー同期)も DB を読む(`workers/` の `DATABASE_URL`)。切替は Vercel と Workers の両方に `DATABASE_URL` を設定し、`python -m db.migrate`(0005 を含む)を適用してから行うこと。
-- 環境変数: `DATABASE_URL`(接続文字列。Neon ならプーラー経由の URL。秘密なので Vercel の環境変数に置く)、テスト用に `TEST_DATABASE_URL`(未設定なら DB テストはスキップされる)
-- スキーマ変更は `backend/db/migrations/NNNN_*.sql` を足す(既存のファイルは書き換えない)。適用: `cd backend && DATABASE_URL=... uv run python -m db.migrate`
-- テスト: `TEST_DATABASE_URL=postgresql://user@localhost/dbname uv run pytest tests/dbtests`(テストごとに専用スキーマを作って消すので、空でなくてよい DB で動く)
 
 ## 起動
 
@@ -109,7 +111,13 @@ uvicorn main:app --reload --port 8000
 python -m pytest
 ```
 
-Sheets API・Discord API はすべてテスト内でモックしており、実際の外部サービスへは接続しない。
+Discord API はテスト内でモックしており、実際の外部サービスへは接続しない。ルータなどのテストは偽のリポジトリを使うので、DB が無くても動く。
+
+DB を使うテスト(`tests/dbtests`)は、`TEST_DATABASE_URL` を設定したときだけ動く。テストごとに専用のスキーマを作って消すので、空でない DB でも使える。
+
+```bash
+TEST_DATABASE_URL=postgresql://user@localhost/dbname python -m pytest tests/dbtests
+```
 
 ## ローカルでの動作確認(Interactions エンドポイント)
 
@@ -135,36 +143,64 @@ ngrok http 8000
 
 ## エンドポイント一覧
 
-### フェーズ2: 認証
+起動中のアプリの `/docs`(Swagger UI)で、全エンドポイントの入出力を確認できる。ここでは、誰が呼べるかを中心にまとめる。「要ログイン」は、ログイン済みで、サーバーに在籍する有効なユーザーのこと。
+
+### 認証(`/auth`)
 
 | メソッド/パス | 認可 | 概要 |
 |---|---|---|
-| `GET /auth/discord/login` | 不要 | Discord 認可 URL(scope=`identify`)へリダイレクト |
-| `GET /auth/discord/callback` | 不要 | OAuth コールバック。登録状況に応じてフロントの `/register` または `/` へリダイレクト |
-| `POST /auth/register` | pending cookie | 初回登録(name のみ入力。role は自動算出され本人は選べない) |
-| `POST /auth/logout` | session cookie | セッション破棄 |
-| `GET /auth/me` | session cookie | 現在のユーザー情報を返す |
+| `GET /auth/discord/login` | 不要 | Discord の認可 URL(scope=`identify`)へリダイレクト |
+| `GET /auth/discord/callback` | 不要 | OAuth のコールバック。サーバー在籍を確認し、登録状況に応じて画面の `/register` か `/` へリダイレクト |
+| `POST /auth/register` | 登録待ちの cookie | 初回登録(本名 `name` と、ふりがな `name_kana`)。役割は自動で決まり、本人は選べない |
+| `POST /auth/logout` | 要ログイン | セッションを破棄 |
+| `GET /auth/me` | 要ログイン | 現在のユーザー情報 |
+| `PATCH /auth/me` | 要ログイン | 自分の名前・ふりがな・学年を更新 |
 
-### フェーズ6: Discordアナウンス・出欠
-
-| メソッド/パス | 認可 | 概要 |
-|---|---|---|
-| `POST /api/activities/{activity_id}/announce` | admin/officer | Discordチャンネルへアナウンスを投稿し、出欠ボタンを付与。`announce_message_id` を保存 |
-| `PUT /api/attendance/{activity_id}` | 全 is_active ユーザー(本人分のみ) | 自分の出欠を登録・更新する |
-| `POST /discord/interactions` | Discord 署名(Ed25519) | Discord Interactions の受け口。PING応答、出欠ボタン押下の deferred ack + follow-up |
-
-### 読み取り最適化(CLAUDE.md §9)
+### 活動日・出欠(`/api/activities`、`/api/attendance`)
 
 | メソッド/パス | 認可 | 概要 |
 |---|---|---|
-| `GET /api/activities/current-window` | 要ログイン | 直近(過去1週間〜今後)の活動のみを返す軽量版。ホーム画面向け。過去の活動一覧には `GET /api/activities` を使うこと |
-| `GET /api/attendance/current-window` | 要ログイン | 上記の活動に紐づく出欠のみを返す軽量版 |
+| `GET /api/activities` | 要ログイン | 活動日の一覧(過去分を含む) |
+| `GET /api/activities/current-window` | 要ログイン | ホーム画面向け。スプレッドシート時代は直近の分だけを返す軽量版だったが、DB では絞り込まず、`GET /api/activities` と同じ内容を返す |
+| `POST /api/activities` | 管理者・幹部 | 活動日の作成 |
+| `PATCH /api/activities/{activity_id}` | 管理者・幹部 | 活動日の編集 |
+| `DELETE /api/activities/{activity_id}` | 管理者・幹部 | 活動日の削除 |
+| `POST /api/activities/{activity_id}/announce` | 管理者・幹部 | Discord へ告知を投稿し、出欠ボタンを付ける(何度でも再投稿できる) |
+| `POST /api/activities/{activity_id}/confirm` | 管理者・幹部 | 確定情報(器具・予算・タスクなど)を Discord へ投稿 |
+| `GET /api/attendance` | 要ログイン | 出欠の一覧 |
+| `GET /api/attendance/current-window` | 要ログイン | ホーム画面向け。上と同じ理由で、`GET /api/attendance` と同じ内容を返す |
+| `PUT /api/attendance/{activity_id}` | 要ログイン(本人の分だけ) | 自分の出欠を登録・更新 |
 
-## 持ち物の個数(quantity 列)
+### 持ち物・器具の割り当て(`/api/items`、`/api/assignments`)
 
-`items` と `assignments` に `quantity` 列を追加してから使う(空欄は 1 として扱われるため既存行のバックフィルは不要)。
-列が無い状態で quantity を書き込んでも保存されないので、デプロイ前に一度実行すること。
+| メソッド/パス | 認可 | 概要 |
+|---|---|---|
+| `GET /api/items` | 要ログイン | 持ち物の一覧 |
+| `POST /api/items`、`POST /api/items/bulk` | 要ログイン(本人の分。サークル所有は管理者・幹部) | 持ち物の登録(まとめて登録も可) |
+| `PATCH /api/items/{item_id}`、`DELETE /api/items/{item_id}` | 持ち主本人(サークル所有は管理者・幹部、他人の分は管理者) | 持ち物の編集・削除 |
+| `GET /api/assignments/candidates` | 要ログイン | 活動日に持参できる器具の候補 |
+| `GET /api/assignments`、`GET /api/assignments/current` | 要ログイン | 割り当ての履歴と、現在の状態 |
+| `POST /api/assignments`、`POST /api/assignments/remove` | 要ログイン(他人を持参担当に指名できるのは管理者・幹部) | 器具の割り当てと解除 |
 
-```bash
-cd backend && source .venv/bin/activate && python scripts/add_quantity_columns.py
-```
+### タスク・買い物・予算
+
+| メソッド/パス | 認可 | 概要 |
+|---|---|---|
+| `GET /api/tasks`、`POST /api/tasks` | 要ログイン(公開範囲が自分の役割以下のもの) | タスクの一覧・作成 |
+| `PATCH /api/tasks/{task_id}`、`DELETE /api/tasks/{task_id}` | 同上 | タスクの編集・削除 |
+| `GET /api/task-presets`、`GET /api/shopping-presets` | 要ログイン | 定番のタスク・買い物の一覧 |
+| `POST`、`PUT /{preset_id}`、`DELETE /{preset_id}`(上の2つのパス) | 管理者・幹部 | 定番の追加・編集・削除 |
+| `GET /api/budget-items` | 要ログイン | 買い物・予算の項目の一覧 |
+| `POST /api/budget-items`、`DELETE /api/budget-items/{budget_item_id}` | 管理者・幹部 | 項目の追加・削除 |
+| `PATCH /api/budget-items/{budget_item_id}` | 要ログイン | 購入済みにする・担当する・個数を変える |
+
+### ユーザー・Discord
+
+| メソッド/パス | 認可 | 概要 |
+|---|---|---|
+| `GET /api/users` | 要ログイン | ユーザーの一覧(担当者の選択などに使う) |
+| `POST /discord/interactions` | Discord の署名(Ed25519) | Interactions の受け口。PING への応答と、出欠ボタンの押下(deferred ack + follow-up) |
+
+## `scripts/` について
+
+`scripts/` のファイルは、スプレッドシートを正としていた時期の、列やシートを足すための一回限りの手動スクリプト。DB に移したあとは使わない(表の変更は `db/migrations/`)。後片づけの予定は [docs/db-redesign.md](../docs/db-redesign.md) の付記にある。

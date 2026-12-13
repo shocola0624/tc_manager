@@ -1,6 +1,6 @@
-# Techspresso for Students — フロントエンド
+# サークルマネジメントアプリ — フロントエンド
 
-React + TypeScript(Vite)。設計方針はリポジトリルートの `CLAUDE.md` を参照。
+React + TypeScript(Vite)で作った画面。全体の構成は、リポジトリルートの [README.md](../README.md) を参照。設計方針は `CLAUDE.md`。
 
 ## セットアップ
 
@@ -25,13 +25,23 @@ npm run lint   # ESLint
 
 ```
 src/
-  api/        API クライアント・型定義・TanStack Query フック
-  auth/       認証状態(AuthProvider)
-  i18n/       t() / ロケール解決 / 日付整形
-  components/ 画面をまたいで使う共通コンポーネント
-  pages/      ログイン・登録・無効ユーザー・エラー・ホームの各画面
-  router.tsx  認証状態に応じたルーティング
+  api/          API クライアント・型定義・TanStack Query のフック(endpoints.ts がバックエンドの入口の一覧)
+  auth/         認証状態(AuthProvider)
+  i18n/         t() / ロケール解決 / 日付整形(locales/ja.json が表示文字列)
+  components/   画面をまたいで使う共通部品(メニュー、ボタン、モーダル、フォームの行など)
+  styles/       デザインの変数(tokens.css)
+  pages/        ログイン・登録・無効ユーザー・エラー・ホーム・プロフィール
+  home/         ホームの部品(今月のカレンダー、活動の一覧、自分のタスク)
+  activities/   活動日(一覧・詳細・作成/編集・器具の選択・予算の追加)
+  items/        持ち物(一覧・追加・編集)
+  tasks/        タスク(一覧・作成/編集・担当者の選択・リマインドの設定)
+  shopping/     買い物の追加と、定番(買い物・タスク)の管理
+  calendar/     カレンダー画面
+  users/        ユーザー一覧の参照(担当者の表示など)
+  router.tsx    認証状態に応じたルーティング
 ```
+
+機能ごとにフォルダを分け、その機能の画面・部品・ロジック・テストを同じフォルダに置く。
 
 ## デプロイ(Vercel)
 
@@ -43,7 +53,7 @@ src/
 - `.vercelignore`: アップロードしないもの(鍵・`.env`・テスト・`workers/` など)
 - 画面とバックエンドは**同じドメイン**で配信する。ログインの Cookie が `SameSite=Lax` のため。画面のビルドでは `VITE_API_BASE_URL` を空にする(`vercel.json` の `buildCommand`)
 - Vercel の Settings → General の **Root Directory は空**(リポジトリのルート)にする。`frontend` にすると `cd frontend` が失敗し、`vercel.json` も読まれない
-- 秘密の値(Discord・スプレッドシート・セッション鍵など)は、Vercel の Settings → Environment Variables に置く。リポジトリには入れない
+- 秘密の値(Discord の鍵、DB の接続文字列、セッション鍵など)は、Vercel の Settings → Environment Variables に置く。リポジトリには入れない
 - 反映されない・壊れたときは、Vercel の Deployments タブで該当コミットのデプロイを見る。直前の正常なデプロイへは Instant Rollback で戻せる
 - Cloudflare Workers(`workers/`)は別の仕組みで、Vercel では動かない(`workers/README.md`)
 
