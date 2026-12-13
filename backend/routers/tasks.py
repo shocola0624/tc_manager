@@ -162,8 +162,8 @@ async def create_task(
         "created_at": task.created_at.isoformat(),
         "updated_at": task.updated_at.isoformat(),
     }
-    # ユーザー要件: タスクの「追加」のみ書き込みログに残す(編集・ステータス変更・
-    # cron からの書き込みはログ対象外)。担当者行(task_assignees)の追記も対象外。
+    # 追加の失敗は、実行者と内容をサーバーのログに残す。変更の履歴そのものは、
+    # リポジトリ層が audit_log に全操作分(編集・ステータス変更・担当者の入れ替えを含む)残す。
     await log_write(
         lambda: tasks_repo.append(record),
         actor_name=user.name,

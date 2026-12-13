@@ -20,8 +20,8 @@ async def set_attendance(
 
     (activity_id, discord_user_id) で一意(CLAUDE.md §4)。既存行があれば更新、
     なければ追加する SheetRepository.upsert_by_keys にそのまま委譲する。
-    書き込みの成功・失敗は Discord のログチャンネルへ通知する(呼び出し元2箇所で
-    ロジックを共有するため、ここに集約する)。
+    変更の履歴は DB の audit_log に残る(呼び出し元2箇所でロジックを共有するため、
+    ここに集約する)。書き込みに失敗したときは、サーバーのログに実行者と内容を残す。
     """
     updated_at = now_iso8601()
     record = {

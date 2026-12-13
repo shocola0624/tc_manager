@@ -85,7 +85,7 @@ flowchart LR
 | Vercel の Python から | 標準ドライバ(psycopg)。プーラー付き | **REST API のみ**(トークン+HTTP往復)。公式バインディングは Workers 専用 | 標準ドライバ | HTTP/WebSocket クライアント |
 | トランザクション | フル(複数文) | REST では `batch` のみ。途中で読んで分岐する処理が書けない | フル | 対話型は限定的 |
 | 制約(FK・UNIQUE・CHECK) | 全部 | FK・UNIQUE あり(SQLite) | 全部 | 同左 |
-| 無料枠 | 約0.5〜1GB、一定時間アイドルで停止(要再確認) | 500MB/DB、読み取り 500万・書き込み10万/日(`docs/audit-log-design.md` の引用。要再確認) | 500MB、約1週間無操作で停止(要再確認) | 5GB 級(要再確認) |
+| 無料枠 | 約0.5〜1GB、一定時間アイドルで停止(要再確認) | 500MB/DB、読み取り 500万・書き込み10万/日(旧メモからの引用。要再確認) | 500MB、約1週間無操作で停止(要再確認) | 5GB 級(要再確認) |
 | バックアップ | 履歴からの時点復元(無料枠は期間が短い。要再確認) | Time Travel 7日 | 無料枠は自動バックアップなし(要再確認) | あり |
 | 引継ぎやすさ | 標準 SQL。担当者が一番多い | 独自の運用(wrangler)を覚える | 標準 SQL。管理画面が親切 | 利用者が少ない |
 | Workers からの同期 | `@neondatabase/serverless`(HTTP)で読める | **バインディングで一番簡単** | HTTP は REST 経由 | 可 |
@@ -156,7 +156,7 @@ erDiagram
 |---|---|---|
 | `assignments`(追記+畳み込み) | 同時更新の上書きを防ぐ | **不要になる。** `activity_items` を直接更新する(DB が行ロックと制約を担う)。畳み込み `fold_assignment_log` は廃止 |
 | 同じ `assignments` の「誰がいつ変えたか」 | 履歴・監査 | **残す。** `audit_log` に変更前後を入れる |
-| Discord の書き込みログ | 運用の可視化 | `audit_log` が正になる。Discord は失敗通知だけに縮める |
+| Discord の書き込みログ | 運用の可視化 | `audit_log` が正になる。**Discord への投稿は廃止**(2026-12-13 オーナー。ログチャンネルの環境変数も削除)。失敗はサーバーのログに残る |
 | `reminder_log` | 二重通知防止 | 残す(`UNIQUE` 制約付きのテーブルへ) |
 
 ### 4.4 その他の設計判断
@@ -188,7 +188,7 @@ erDiagram
 
 - **中途半端なデータを出さない**: 1リクエストなので、適用前に失敗すれば何も変わらない(Sheets の `batchUpdate` が原子的かは要再確認。保証されない場合は「各シートを一時範囲へ書いてから切り替える」方式へ替える)。
 - **リトライ**: 5xx・429 は指数バックオフで3回まで。それでも失敗なら、その回は諦めて次の時刻に任せる。**最終同期時刻は更新しないので、シートを見た人に古さが分かる**。
-- **通知**: 連続3回(=3時間)失敗したら、Discord のログチャンネルへ投稿する。1回成功したら復旧を1回だけ通知する。
+- **通知**: 連続3回(=3時間)失敗したら通知し、1回成功したら復旧を1回だけ通知する。**通知先は未決定**(Discord のログチャンネルは廃止したため。段階5で決める)。
 
 ### 5.4 二重実行の防止
 
@@ -241,7 +241,7 @@ erDiagram
 | `assignments` の追記ログ+`fold_assignment_log` | **削除** | DB の行ロックで足りる。履歴は `audit_log` |
 | `view_*_current` と `setup_read_views.py` | **削除** | インデックス付きの SQL で足りる |
 | アーカイブ(§9 の計画) | **不要** | 容量・読み取りの制約が消える |
-| Discord への書き込みログ(`log_write`) | **縮小** | `audit_log` が正。Discord は失敗・同期障害の通知のみ |
+| Discord への書き込みログ(`log_write`) | **廃止** | `audit_log` が正。失敗はサーバーのログへ。同期障害の通知先は段階5で決める |
 | 全件取得+集計コード(`item_grouping` の一部、`parsing.py`) | **大半を削除** | SQL の集計に。文字列・日付のパースがなくなる |
 | 「不正な行」の表示 | **削除** | CHECK・型で入らない |
 | `backend/scripts/add_*_column.py` | **移行ツールに置換** | スキーマ変更をマイグレーションで管理 |
@@ -294,7 +294,7 @@ erDiagram
 
 ## 付録: 参照したコード
 
-`backend/repositories.py`, `backend/sheets/{repository,client,config,assignments_state}.py`, `backend/sheets/schemas/*`, `backend/attendance_service.py`, `backend/discord_bot/write_log.py`, `backend/routers/*`, `workers/src/sheets.ts`, `vercel.json`, `CLAUDE.md` §1・§4・§6・§8・§9・§10, `docs/audit-log-design.md`, `sheets-scaling-prompt.md`。
+`backend/repositories.py`, `backend/sheets/{repository,client,config,assignments_state}.py`, `backend/sheets/schemas/*`, `backend/attendance_service.py`, `backend/discord_bot/write_log.py`, `backend/routers/*`, `workers/src/sheets.ts`, `vercel.json`, `CLAUDE.md` §1・§4・§6・§8・§9・§10, `sheets-scaling-prompt.md`。
 
 ## 付記: 段階2の実装方針(2026-12-13)
 
