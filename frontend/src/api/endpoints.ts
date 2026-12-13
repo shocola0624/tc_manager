@@ -33,7 +33,8 @@ import type {
 
 export const authApi = {
   me: () => apiClient.get<CurrentUser>("/auth/me"),
-  register: (name: string) => apiClient.post<CurrentUser>("/auth/register", { name }),
+  register: (payload: { name: string; name_kana: string }) =>
+    apiClient.post<CurrentUser>("/auth/register", payload),
   updateProfile: (payload: UpdateProfileRequest) =>
     apiClient.patch<CurrentUser>("/auth/me", payload),
   logout: () => apiClient.post<{ ok: boolean }>("/auth/logout"),

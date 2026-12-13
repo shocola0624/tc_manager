@@ -451,3 +451,58 @@ def test_membership_is_cached_between_requests(users_repo, auth_settings):
     assert client.get("/auth/me").status_code == 200
 
     assert bot.lookups == 1
+
+
+def _registered_client(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    state = _login_state(client.get("/auth/discord/login", follow_redirects=False))
+    client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+    return client
+
+
+def test_register_saves_kana_as_hiragana(users_repo, auth_settings):
+    client = _registered_client(users_repo, auth_settings)
+
+    response = client.post("/auth/register", json={"name": "Alice", "name_kana": "テック　タロウ"})
+
+    assert response.status_code == 200
+    assert response.json()["name_kana"] == "てっく たろう"
+    assert users_repo.read_all()[0]["name_kana"] == "てっく たろう"
+
+
+def test_register_without_kana_is_allowed(users_repo, auth_settings):
+    client = _registered_client(users_repo, auth_settings)
+
+    response = client.post("/auth/register", json={"name": "Alice"})
+
+    assert response.status_code == 200
+    assert response.json()["name_kana"] == ""
+
+
+def test_register_rejects_kanji_in_kana(users_repo, auth_settings):
+    client = _registered_client(users_repo, auth_settings)
+
+    response = client.post("/auth/register", json={"name": "Alice", "name_kana": "山田"})
+
+    assert response.status_code == 422
+    assert users_repo.read_all() == []
+
+
+def test_update_me_writes_kana(users_repo, auth_settings):
+    users_repo.append(ACTIVE_USER_ROW)
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    signer = SessionSigner(auth_settings.session_secret_key)
+    client.cookies.set(SESSION_COOKIE.name, signer.sign(SESSION_COOKIE, {"discord_user_id": "u1"}))
+
+    response = client.patch("/auth/me", json={"name": "Alice", "name_kana": "ありす", "grade": "26B"})
+
+    assert response.status_code == 200
+    assert response.json()["name_kana"] == "ありす"
+    assert users_repo.read_all()[0]["name_kana"] == "ありす"
+    # 空にすれば未登録へ戻せる
+    client.patch("/auth/me", json={"name": "Alice", "name_kana": "", "grade": "26B"})
+    assert users_repo.read_all()[0]["name_kana"] == ""

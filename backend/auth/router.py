@@ -185,6 +185,7 @@ async def register(
     record = {
         "discord_user_id": discord_user_id,
         "name": payload.name,
+        "name_kana": payload.name_kana,
         "role": role.value,
         "is_active": "TRUE",
         "locale": "ja",
@@ -216,6 +217,7 @@ async def register(
         role=role,
         is_active=True,
         locale="ja",
+        name_kana=payload.name_kana,
     )
 
 
@@ -249,6 +251,7 @@ async def me(
             is_active=user.is_active,
             locale=user.locale,
             grade=user.grade,
+            name_kana=user.name_kana,
         )
 
     pending_token = request.cookies.get(PENDING_COOKIE.name)
@@ -269,7 +272,7 @@ async def update_me(
 ) -> CurrentUserResponse:
     """自分の氏名・学年のみを更新する。role/is_active/locale はここでは変更できない
     (役職はDiscordロールから自動算出、有効/無効は管理者操作のため、CLAUDE.md §6)。"""
-    record = {"name": payload.name, "grade": payload.grade}
+    record = {"name": payload.name, "name_kana": payload.name_kana, "grade": payload.grade}
     await log_write(
         lambda: users_repo.update_by_key("discord_user_id", user.discord_user_id, record),
         bot_client=bot_client,
@@ -287,4 +290,5 @@ async def update_me(
         is_active=user.is_active,
         locale=user.locale,
         grade=payload.grade,
+        name_kana=payload.name_kana,
     )

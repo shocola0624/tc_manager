@@ -28,7 +28,7 @@ TASKS_HEADER = [
     "updated_at",
 ]
 TASK_ASSIGNEES_HEADER = ["task_id", "member_id", "label"]
-USERS_HEADER = ["discord_user_id", "name", "role", "is_active", "locale", "registered_at", "grade"]
+USERS_HEADER = ["discord_user_id", "name", "role", "is_active", "locale", "registered_at", "grade", "name_kana"]
 
 
 def _user(**overrides) -> User:

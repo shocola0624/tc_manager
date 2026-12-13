@@ -28,6 +28,7 @@ export interface User {
   locale: string;
   registered_at: string | null;
   grade: string;
+  name_kana: string;
 }
 
 export interface Item {
@@ -316,11 +317,13 @@ export interface CurrentUser {
   is_active: boolean;
   locale: string;
   grade: string;
+  name_kana: string;
 }
 
 // auth/schemas.py の UpdateProfileRequest に対応
 export interface UpdateProfileRequest {
   name: string;
+  name_kana: string;
   grade: string;
 }
 

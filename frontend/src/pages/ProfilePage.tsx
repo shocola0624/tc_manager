@@ -30,9 +30,10 @@ export function ProfilePage() {
   const itemsQuery = useItems();
 
   const [name, setName] = useState(user?.name ?? "");
+  const [nameKana, setNameKana] = useState(user?.name_kana ?? "");
   const [grade, setGrade] = useState(user?.grade ?? "");
 
-  const updateProfile = useMutation<CurrentUser, ApiError, { name: string; grade: string }>({
+  const updateProfile = useMutation<CurrentUser, ApiError, { name: string; name_kana: string; grade: string }>({
     mutationFn: (payload) => authApi.updateProfile(payload),
     onSuccess: () => refetch(),
   });
@@ -65,7 +66,7 @@ export function ProfilePage() {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    updateProfile.mutate({ name, grade });
+    updateProfile.mutate({ name, name_kana: nameKana, grade });
   }
 
   return (
@@ -81,6 +82,15 @@ export function ProfilePage() {
                 onChange={(event) => setName(event.target.value)}
                 required
                 minLength={1}
+                maxLength={100}
+              />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>{t("profile.kanaLabel")}</span>
+              <input
+                value={nameKana}
+                onChange={(event) => setNameKana(event.target.value)}
+                placeholder={t("profile.kanaPlaceholder")}
                 maxLength={100}
               />
             </label>
