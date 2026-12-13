@@ -201,6 +201,34 @@ def test_register_creates_user_row_with_computed_role_and_sets_session(users_rep
     assert stored[0]["registered_at"] != ""
 
 
+def test_register_normalizes_whitespace_in_name(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    login_response = client.get("/auth/discord/login", follow_redirects=False)
+    state = _login_state(login_response)
+    client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+    response = client.post("/auth/register", json={"name": "  山田\u3000太郎 "})
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "山田 太郎"
+    assert users_repo.read_all()[0]["name"] == "山田 太郎"
+
+
+def test_register_rejects_a_blank_name(users_repo, auth_settings):
+    client = _build_client(
+        users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])
+    )
+    login_response = client.get("/auth/discord/login", follow_redirects=False)
+    state = _login_state(login_response)
+    client.get(f"/auth/discord/callback?code=abc&state={state}", follow_redirects=False)
+
+    response = client.post("/auth/register", json={"name": "　 "})
+
+    assert response.status_code == 422
+
+
 def test_register_without_pending_cookie_is_rejected(users_repo, auth_settings):
     client = _build_client(
         users_repo, auth_settings, FakeOAuthClient(DiscordUser("u1", "alice")), FakeBotClient([])

@@ -24,8 +24,7 @@
       "invalid_user_row": "ユーザー情報が不正です。管理者にお問い合わせください。"
     },
     "registerTitle": "初回登録",
-    "registerDescription": "サークルで表示する名前を入力してください。",
-    "registerNameLabel": "表示名",
+    "registerNameLabel": "本名(フルネーム)",
     "registerKanaLabel": "ふりがな",
     "registerSubmit": "登録する",
     "registerSubmitting": "登録しています…",
@@ -77,9 +76,8 @@
   "profile": {
     "menuLabel": "プロフィール",
     "title": "プロフィール",
-    "nameLabel": "氏名",
+    "nameLabel": "本名(フルネーム)",
     "kanaLabel": "ふりがな",
-    "kanaPlaceholder": "例:てっく たろう",
     "gradeLabel": "学年",
     "gradePlaceholder": "例：26B",
     "saveButton": "保存する",

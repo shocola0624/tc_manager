@@ -24,7 +24,6 @@ export function RegisterPage() {
   return (
     <main>
       <h1>{t("auth.registerTitle")}</h1>
-      <p>{t("auth.registerDescription")}</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -46,7 +45,6 @@ export function RegisterPage() {
           <input
             value={nameKana}
             onChange={(event) => setNameKana(event.target.value)}
-            placeholder={t("profile.kanaPlaceholder")}
             maxLength={100}
           />
         </label>

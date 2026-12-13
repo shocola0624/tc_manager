@@ -90,7 +90,6 @@ export function ProfilePage() {
               <input
                 value={nameKana}
                 onChange={(event) => setNameKana(event.target.value)}
-                placeholder={t("profile.kanaPlaceholder")}
                 maxLength={100}
               />
             </label>
