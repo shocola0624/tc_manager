@@ -46,7 +46,8 @@ async def _validation_exception_handler(request: Request, exc: RequestValidation
 
 async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled error while processing %s %s", request.method, request.url.path)
-    return _error_response(500, "internal_error", None)
+    # 原因が分からないと直せないので、例外の種類名だけは画面に出す(メッセージ本文は出さない)
+    return _error_response(500, "internal_error", type(exc).__name__)
 
 
 async def _integrity_error_handler(request: Request, exc: psycopg.errors.IntegrityError) -> JSONResponse:
@@ -77,10 +78,17 @@ async def _database_unavailable_handler(request: Request, exc: psycopg.Operation
     return _error_response(503, "database_unavailable", _safe_db_message(exc))
 
 
+async def _database_error_handler(request: Request, exc: psycopg.Error) -> JSONResponse:
+    """表がない・列がないなど、DB が返したその他のエラー。原因が分かるよう、伏せ字にした内容つきで返す。"""
+    logger.exception("database error on %s %s", request.method, request.url.path)
+    return _error_response(500, "database_error", f"{type(exc).__name__}: {_safe_db_message(exc)}")
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     """アプリ全体のエラーレスポンス形式を {"error": {"code": ..., "detail": ...}} に統一する"""
     app.add_exception_handler(HTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
     app.add_exception_handler(psycopg.errors.IntegrityError, _integrity_error_handler)
     app.add_exception_handler(psycopg.OperationalError, _database_unavailable_handler)
+    app.add_exception_handler(psycopg.Error, _database_error_handler)
     app.add_exception_handler(Exception, _unhandled_exception_handler)

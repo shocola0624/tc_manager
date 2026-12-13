@@ -44,6 +44,7 @@
     "already_registered": "すでに登録済みです。",
     "registration_session_expired": "登録セッションの有効期限が切れました。もう一度ログインしてください。",
     "database_not_configured": "データベースが設定されていません。管理者にお問い合わせください。",
+    "database_error": "データベースの処理でエラーが起きました。",
     "database_unavailable": "データベースに接続できません。しばらくしてからお試しください。",
     "server_misconfigured": "サーバーの設定に問題があります。管理者にお問い合わせください。",
     "validation_error": "入力内容に誤りがあります。ふりがなはひらがなで入力してください。",
