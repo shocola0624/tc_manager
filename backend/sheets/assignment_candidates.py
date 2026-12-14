@@ -57,10 +57,9 @@ def _owner_storage_candidate(
     item: Item, attendance_by_user: Mapping[str, AttendanceStatus], extended_mode: bool
 ) -> ItemCandidate:
     if item.owner_id == CIRCLE_OWNER_ID:
-        # storage=owner だが所有者がサークル自体という組み合わせ(画面の既定の保管場所が「持ち主」の
-        # ままサークルの持ち物として登録されると起こる)。個人の出欠という概念がなく、サークルの
-        # 持ち物は部室にあるものなので、clubroom と同様に常時候補・持参担当不要として扱う。
-        return ItemCandidate(item=item, is_candidate=True, requires_assignee=False, default_assignee_id=None)
+        # storage=owner だが所有者がサークル自体という、本来想定されないデータ(シート直接編集で
+        # 起こりうる)。個人の出欠という概念がないため other と同様に扱う。
+        return ItemCandidate(item=item, is_candidate=True, requires_assignee=True, default_assignee_id=None)
 
     owner_attending = attendance_by_user.get(item.owner_id) == AttendanceStatus.ATTENDING
     if owner_attending:

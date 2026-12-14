@@ -96,9 +96,9 @@ def test_owner_item_becomes_candidate_in_extended_mode_when_owner_not_attending(
     assert result.default_assignee_id is None
 
 
-def test_owner_item_with_circle_owner_is_treated_like_clubroom():
-    """storage=owner だが owner_id=CIRCLE という組み合わせ(サークルの持ち物を既定の保管場所のまま登録した場合)。
-    個人の出欠という概念がなく部室にあるものなので、常に候補・持参担当不要とする。"""
+def test_owner_item_with_circle_owner_is_treated_like_other():
+    """storage=owner だが owner_id=CIRCLE という、シート直接編集で起こりうる不正な組み合わせ。
+    個人の出欠という概念がないため常に候補・要担当割り当てとする。"""
     item = _item(storage="owner", owner_id=CIRCLE_OWNER_ID)
 
     result_default = compute_item_candidates([item], {}, extended_mode=False)[0]
@@ -106,7 +106,7 @@ def test_owner_item_with_circle_owner_is_treated_like_clubroom():
 
     for result in (result_default, result_extended):
         assert result.is_candidate is True
-        assert result.requires_assignee is False
+        assert result.requires_assignee is True
         assert result.default_assignee_id is None
 
 
