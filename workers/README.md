@@ -17,7 +17,10 @@ src/
   reminders.ts   冪等性・部分失敗を考慮したコアロジック(純粋関数が中心)
   googleCalendar.ts  Calendar API への薄いREST呼び出し(list/insert/update/delete)
   calendarSync.ts    カレンダー同期の差分計算・実行(純粋関数が中心)
-  index.ts       Cron ハンドラ(scheduled)。リマインド → カレンダー同期の順に実行する
+  sheetTabs.ts   スプレッドシートのコピーの中身(タブごとの SQL・見出し・表示形式)
+  sheetSync.ts   DB → シートの全件書き出し、実行記録(sync_runs)、二重実行の防止、失敗・復旧の通知判定
+  googleSheets.ts  Sheets API への薄い REST 呼び出し(5xx・429 は3回までリトライ)
+  index.ts       Cron ハンドラ(scheduled)。リマインド → カレンダー同期 → シート同期の順に実行する
                  薄い層。片方が失敗してももう片方は実行する
 ```
 
@@ -74,7 +77,24 @@ JSONファイルの中身をそのまま1つのシークレットとしてWorker
 (ユーザー要件)。Discordアプリの開発者モードを有効にし、チャンネルを右クリックして
 「IDをコピー」で3つ分取得する。
 
-### 5. Googleカレンダー(同期を使う場合のみ)
+### 5. スプレッドシートの読み取り用コピー(使う場合のみ)
+
+DB の内容を、毎時、読み取り専用のコピーとしてスプレッドシートへ書き出す
+(`docs/db-redesign.md` §5)。`GOOGLE_SPREADSHEET_ID` を登録しなければスキップされる。
+
+1. 書き出し先のスプレッドシートを開き、右上の「共有」から、サービスアカウントのメールアドレス
+   (`GOOGLE_SERVICE_ACCOUNT_JSON` の `client_email`)を **編集者** にする
+2. URL の `/d/` と `/edit` の間の文字列が、スプレッドシートの ID
+3. `.prod.vars` に `GOOGLE_SPREADSHEET_ID=...` を足して `npm run secrets:push`、`npm run deploy`
+
+- 書くタブは「ユーザー・持ち物・活動・出欠・出席確認・活動の持ち物・予算・買い物・タスク・同期状況」。
+  足りないタブは自動で作る。**同じ名前のタブは、毎回全件上書きされる**。旧版のタブ(`users` など英語名)は触らない
+- 「同期状況」の `最終同期` が、最後に成功した時刻。失敗が続くと、この時刻が古いままになる
+- シートを手で直しても DB には戻らず、次の同期で上書きされる
+- 失敗が **3回連続** したとき、成功に戻ったときに、管理者用チャンネル(`DISCORD_TASK_CHANNEL_ADMIN_ID`)へ1回ずつ通知する
+- 実行記録は DB の `sync_runs`(開始・終了・結果・行数・エラー)
+
+### 6. Googleカレンダー(同期を使う場合のみ)
 
 `GOOGLE_CALENDAR_ID` を登録しなければカレンダー同期はスキップされ、リマインドだけが動く。
 

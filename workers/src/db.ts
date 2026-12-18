@@ -7,6 +7,19 @@ export type Row = Record<string, unknown>;
 /** プレースホルダ($1, $2 ...)つきの SQL を実行し、行の配列を返す。 */
 export type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
 
+/** 複数の SQL(引数なし)を、1つの読み取り専用・REPEATABLE READ のトランザクションで実行する。
+ * 途中で書き込みがあっても、全表が同じ時点のものになる(シート上の表同士が食い違わない)。 */
+export type SnapshotQuery = (sqls: string[]) => Promise<Row[][]>;
+
+export function makeSnapshot(env: Pick<Env, "DATABASE_URL">): SnapshotQuery {
+  const sql = neon(env.DATABASE_URL);
+  return (sqls) =>
+    sql.transaction((txn) => sqls.map((text) => txn.query(text)), {
+      isolationLevel: "RepeatableRead",
+      readOnly: true,
+    }) as Promise<Row[][]>;
+}
+
 export function makeQuery(env: Pick<Env, "DATABASE_URL">): Query {
   const sql = neon(env.DATABASE_URL);
   return (text, params) => sql.query(text, params ?? []) as Promise<Row[]>;

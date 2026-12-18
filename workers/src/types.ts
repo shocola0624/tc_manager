@@ -7,6 +7,8 @@ export interface Env {
   /** Googleカレンダー同期にだけ使うサービスアカウント鍵。GOOGLE_CALENDAR_ID が無ければ使わない */
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   GOOGLE_CALENDAR_ID?: string;
+  /** 読み取り用コピーの書き出し先スプレッドシートの ID。未設定ならシート同期をスキップ(サービスアカウント鍵が必要) */
+  GOOGLE_SPREADSHEET_ID?: string;
   DISCORD_BOT_TOKEN: string;
   DISCORD_TASK_CHANNEL_ADMIN_ID: string;
   DISCORD_TASK_CHANNEL_OFFICER_ID: string;
