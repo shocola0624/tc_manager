@@ -13,7 +13,8 @@ crons = ["0 * * * *"]
 #
 #   DATABASE_URL                        Postgres(Neon)の接続文字列。アプリと同じ DB(プーラー経由)
 #   GOOGLE_CALENDAR_ID                   同期先GoogleカレンダーのID(未設定ならカレンダー同期をスキップ)
-#   GOOGLE_SERVICE_ACCOUNT_JSON          カレンダー同期を使うときだけ。サービスアカウント鍵(JSON全体を1行の文字列として)
+#   GOOGLE_SPREADSHEET_ID                DB の読み取り用コピーを書き出すスプレッドシートのID(未設定ならシート同期をスキップ)
+#   GOOGLE_SERVICE_ACCOUNT_JSON          カレンダー同期・シート同期を使うときだけ。サービスアカウント鍵(JSON全体を1行の文字列として)
 #   DISCORD_BOT_TOKEN                    Botトークン(開発用と本番用で別のBotを使うことを推奨)
 #   DISCORD_TASK_CHANNEL_ADMIN_ID        visibility=admin のリマインド投稿先チャンネルID
 #   DISCORD_TASK_CHANNEL_OFFICER_ID      visibility=officer のリマインド投稿先チャンネルID

@@ -16,7 +16,7 @@ const REQUIRED = [
   "DISCORD_TASK_CHANNEL_MEMBER_ID",
 ];
 // GOOGLE_SERVICE_ACCOUNT_JSON はカレンダー同期(GOOGLE_CALENDAR_ID)を使うときだけ必要
-const OPTIONAL = ["GOOGLE_CALENDAR_ID", "GOOGLE_SERVICE_ACCOUNT_JSON"];
+const OPTIONAL = ["GOOGLE_CALENDAR_ID", "GOOGLE_SPREADSHEET_ID", "GOOGLE_SERVICE_ACCOUNT_JSON"];
 
 const file = process.argv[2] ?? ".prod.vars";
 const values = {};
@@ -33,8 +33,8 @@ if (missing.length > 0) {
   console.error(`${file} に未入力の必須項目があります: ${missing.join(", ")}`);
   process.exit(1);
 }
-if (values.GOOGLE_CALENDAR_ID && !values.GOOGLE_SERVICE_ACCOUNT_JSON) {
-  console.error("GOOGLE_CALENDAR_ID を使うには GOOGLE_SERVICE_ACCOUNT_JSON も必要です");
+if ((values.GOOGLE_CALENDAR_ID || values.GOOGLE_SPREADSHEET_ID) && !values.GOOGLE_SERVICE_ACCOUNT_JSON) {
+  console.error("GOOGLE_CALENDAR_ID / GOOGLE_SPREADSHEET_ID を使うには GOOGLE_SERVICE_ACCOUNT_JSON も必要です");
   process.exit(1);
 }
 try {
