@@ -109,17 +109,18 @@ export async function finishRun(
   );
 }
 
-/** 新しい順に、終わった実行の結果を最大4件。 */
+/** 新しい順に、終わった実行の結果を最大2件(通知の判定には直近2件で足りる)。 */
 export async function recentResults(query: Query): Promise<("success" | "failed")[]> {
-  const rows = await query(`SELECT status FROM sync_runs WHERE status IN ('success', 'failed') ORDER BY id DESC LIMIT 4`);
+  const rows = await query(`SELECT status FROM sync_runs WHERE status IN ('success', 'failed') ORDER BY id DESC LIMIT 2`);
   return rows.map((r) => r.status as "success" | "failed");
 }
 
-/** 連続3回目の失敗で1回だけ「失敗」、3回以上失敗したあとの最初の成功で1回だけ「復旧」。 */
+/** 失敗が始まった回(直前は失敗でない)で1回だけ「失敗」、失敗のあとの最初の成功で1回だけ「復旧」。
+ * 失敗が続いても、2回目以降は送らない。 */
 export function decideNotice(results: ("success" | "failed")[]): "failure" | "recovery" | null {
-  const [a, b, c, d] = results;
-  if (a === "failed" && b === "failed" && c === "failed" && d !== "failed") return "failure";
-  if (a === "success" && b === "failed" && c === "failed" && d === "failed") return "recovery";
+  const [latest, previous] = results;
+  if (latest === "failed" && previous !== "failed") return "failure";
+  if (latest === "success" && previous === "failed") return "recovery";
   return null;
 }
 
@@ -152,7 +153,7 @@ export async function runSheetSync(deps: RunDeps): Promise<void> {
     const notice = decideNotice(await recentResults(deps.query));
     if (notice === "failure") {
       const reason = failure instanceof Error ? failure.message : String(failure);
-      await deps.notify(`スプレッドシートへの同期が3回連続で失敗しています。アプリは動いています。シートは最大で3時間以上前の内容です。\n原因: ${reason.slice(0, 200)}`);
+      await deps.notify(`スプレッドシートへの同期が失敗しました。アプリは動いています。シートは前回成功したときの内容のままです。\n原因: ${reason.slice(0, 200)}`);
     } else if (notice === "recovery") {
       await deps.notify("スプレッドシートへの同期が復旧しました。");
     }
