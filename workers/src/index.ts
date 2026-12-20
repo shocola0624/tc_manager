@@ -169,7 +169,7 @@ async function runCalendarSync(env: Env, calendarId: string, query: Query): Prom
 
 /**
  * DB → スプレッドシートの読み取り用コピー(sheetSync.ts)。全件を毎時書き直す。
- * 失敗しても他の処理には影響しない。3回連続の失敗と復旧は、管理者用チャンネルへ1回だけ知らせる。
+ * 失敗しても他の処理には影響しない。失敗の開始と復旧は、管理者用チャンネルへ1回ずつ知らせる。
  */
 async function runSheetCopy(env: Env, spreadsheetId: string, query: Query, snapshot: SnapshotQuery): Promise<void> {
   if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) {

@@ -117,16 +117,15 @@ describe("statusValues", () => {
 });
 
 describe("decideNotice (newest first)", () => {
-  it("notifies once on the 3rd consecutive failure", () => {
-    expect(decideNotice(["failed", "failed", "failed", "success"])).toBe("failure");
-    expect(decideNotice(["failed", "failed", "failed"])).toBe("failure");
-    expect(decideNotice(["failed", "failed", "failed", "failed"])).toBeNull();
-    expect(decideNotice(["failed", "failed", "success"])).toBeNull();
+  it("notifies once, on the first failure", () => {
+    expect(decideNotice(["failed"])).toBe("failure");
+    expect(decideNotice(["failed", "success"])).toBe("failure");
+    expect(decideNotice(["failed", "failed"])).toBeNull();
   });
-  it("notifies recovery once after 3 or more failures", () => {
-    expect(decideNotice(["success", "failed", "failed", "failed"])).toBe("recovery");
-    expect(decideNotice(["success", "failed", "failed", "success"])).toBeNull();
-    expect(decideNotice(["success", "success", "failed", "failed"])).toBeNull();
+  it("notifies recovery once, on the first success after a failure", () => {
+    expect(decideNotice(["success", "failed"])).toBe("recovery");
+    expect(decideNotice(["success", "success"])).toBeNull();
+    expect(decideNotice(["success"])).toBeNull();
   });
 });
 
@@ -165,25 +164,33 @@ describe("runSheetSync", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("records the failure, notifies on the 3rd in a row, and still throws", async () => {
-    const { query, finished } = fakeRuns(["failed", "failed", "success"]);
+  it("records the failure, notifies on the first one, and still throws", async () => {
+    const { query, finished } = fakeRuns(["success"]);
     const notify = vi.fn(async (_message: string) => {});
     const sheets = fakeSheets({ listTabs: async () => { throw new Error("Sheets API 403: no access"); } }).api;
     await expect(runSheetSync({ query, snapshot: emptySnapshot, sheets, notify })).rejects.toThrow("403");
     expect(finished[0]![1]).toBe("failed");
     expect(notify).toHaveBeenCalledOnce();
-    expect(String(notify.mock.calls[0]![0])).toContain("3回連続");
+    expect(String(notify.mock.calls[0]![0])).toContain("失敗しました");
+  });
+
+  it("does not notify again while the failure continues", async () => {
+    const { query } = fakeRuns(["failed"]);
+    const notify = vi.fn(async (_message: string) => {});
+    const sheets = fakeSheets({ listTabs: async () => { throw new Error("Sheets API 403"); } }).api;
+    await expect(runSheetSync({ query, snapshot: emptySnapshot, sheets, notify })).rejects.toThrow("403");
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("notifies the recovery once", async () => {
-    const { query } = fakeRuns(["failed", "failed", "failed"]);
+    const { query } = fakeRuns(["failed"]);
     const notify = vi.fn(async (_message: string) => {});
     await runSheetSync({ query, snapshot: emptySnapshot, sheets: fakeSheets().api, notify });
     expect(String(notify.mock.calls[0]![0])).toContain("復旧");
   });
 
   it("does not fail the sync when the notification itself fails", async () => {
-    const { query } = fakeRuns(["failed", "failed", "failed"]);
+    const { query } = fakeRuns(["failed"]);
     await expect(
       runSheetSync({ query, snapshot: emptySnapshot, sheets: fakeSheets().api, notify: async () => { throw new Error("discord down"); } }),
     ).resolves.toBeUndefined();
