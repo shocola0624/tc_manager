@@ -21,7 +21,7 @@ const yesNo = (v: unknown): string => (v ? "はい" : "いいえ");
 const labels = (map: Record<string, string>) => (v: unknown): string => map[text(v)] ?? text(v);
 
 // 画面(frontend の ja.json)と同じ呼び方に揃える。
-const ROLE = labels({ admin: "管理者", officer: "幹部", member: "メンバー" });
+const ROLE = labels({ admin: "幹部", officer: "運営チーム", member: "部員" });
 const CATEGORY = labels({
   dripper: "ドリッパー", grinder: "グラインダー", scale: "スケール", kettle: "ケトル", pot: "ポット",
   scoop: "スクープ", thermometer: "温度計", server: "サーバー", other: "その他",
@@ -29,7 +29,7 @@ const CATEGORY = labels({
 const STORAGE = labels({ clubroom: "部室保管", owner: "個人保管", other: "その他" });
 const RSVP = labels({ attending: "出席", absent: "欠席", undecided: "未定" });
 const TASK_STATUS = labels({ todo: "未着手", doing: "対応中", done: "完了" });
-const VISIBILITY = labels({ admin: "管理者のみ", officer: "幹部以上", member: "全員" });
+const VISIBILITY = labels({ admin: "幹部のみ", officer: "運営チーム以上", member: "全員" });
 
 /** 日時は日本時間の「2026-12-20 13:30」形式の文字列にして SQL 側で作る(タイムゾーンのずれを避ける)。 */
 const jstText = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM-DD HH24:MI')`;

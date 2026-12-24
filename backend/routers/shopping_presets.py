@@ -17,7 +17,7 @@ from sheets.schemas import Role, ShoppingPreset, User
 from ._common import make_list_router
 from .budget_items_schemas import ShoppingPresetRequest
 
-# 買い物の定番(毎回買う物の名前と1つあたりの値段)。追加・編集・削除は会計(役員・管理者)のみ。
+# 買い物の定番(毎回買う物の名前と1つあたりの値段)。追加・編集・削除は会計(運営チーム・幹部)のみ。
 router = make_list_router(
     prefix="/api/shopping-presets",
     tags=["shopping-presets"],
