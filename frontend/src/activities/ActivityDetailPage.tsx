@@ -198,6 +198,10 @@ export function ActivityDetailPage() {
 
           {activity.description && <p className={styles.description}>{activity.description}</p>}
 
+          <Link to={`/activities/${activity.activity_id}/check`} className={styles.checkEntry}>
+            {t("attendanceCheck.button")}
+          </Link>
+
           <details className={styles.tallyDetails}>
             <summary className={styles.tallySummary}>
               <span className={styles.tallyItem}>

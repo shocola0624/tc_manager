@@ -26,6 +26,7 @@ from errors import install_exception_handlers
 from routers.activities import router as activities_router
 from routers.assignments import router as assignments_router
 from routers.attendance import router as attendance_router
+from routers.attendance_checks import router as attendance_checks_router
 from routers.budget_items import router as budget_items_router
 from routers.items import router as items_router
 from routers.shopping_presets import router as shopping_presets_router
@@ -85,6 +86,7 @@ def create_app() -> FastAPI:
             app.state.activities_repo = ActivitiesDbRepository(db)
             app.state.attendance_repo = DbRepository(db, "rsvps")
             app.state.assignments_repo = AssignmentsDbRepository(db)
+            app.state.attendance_checks_repo = DbRepository(db, "attendance_checks")
             app.state.budget_items_repo = BudgetItemsDbRepository(db)
             app.state.shopping_presets_repo = DbRepository(db, "shopping_presets")
             app.state.task_presets_repo = DbRepository(db, "task_presets")
@@ -127,6 +129,7 @@ def create_app() -> FastAPI:
     app.include_router(items_router)
     app.include_router(activities_router)
     app.include_router(attendance_router)
+    app.include_router(attendance_checks_router)
     app.include_router(assignments_router)
     app.include_router(budget_items_router)
     app.include_router(shopping_presets_router)

@@ -46,3 +46,31 @@
     padding: var(--space-9);
   }
 }
+
+/* スマホ: ホームの最後に枠付きの大きなボタン。広い画面は左レールにタブがあるので出さない */
+.membersEntry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  margin-top: var(--space-6);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-card);
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.membersIcon {
+  width: 24px;
+  height: 24px;
+}
+
+@media (min-width: 1024px) {
+  .membersEntry {
+    display: none;
+  }
+}

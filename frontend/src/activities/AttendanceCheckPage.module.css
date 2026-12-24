@@ -1,0 +1,13 @@
+.col { display: flex; flex-direction: column; gap: var(--space-6); }
+.h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700; display: flex; align-items: baseline; justify-content: space-between; }
+.counter { font-size: 22px; font-weight: 700; color: var(--accent); }
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.row { width: 100%; display: flex; align-items: center; gap: var(--space-4); min-height: 64px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; font: inherit; touch-action: manipulation; }
+.mark { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #fff; }
+.markOn { background: var(--accent); border-color: var(--accent); }
+.who { display: flex; flex-direction: column; }
+.who b { font-size: 19px; font-weight: 600; }
+.who small { font-size: 14px; color: var(--muted); }
+.absent { color: var(--muted); text-decoration: line-through; }
+.addLink { align-self: flex-start; min-height: 48px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 17px; font-weight: 700; touch-action: manipulation; }
+.error { color: var(--warn); font-size: 15px; margin: 0; }

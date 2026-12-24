@@ -125,3 +125,14 @@
     font-size: 15px;
   }
 }
+
+/* 「メンバー」は左レールだけ(下タブには出さない) */
+.railOnly {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .railOnly {
+    display: flex;
+  }
+}
