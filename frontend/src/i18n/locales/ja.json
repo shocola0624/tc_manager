@@ -127,7 +127,8 @@
     "items": "持ち物",
     "activities": "活動日",
     "tasks": "タスク",
-    "calendar": "カレンダー"
+    "calendar": "カレンダー",
+    "members": "メンバー"
   },
   "items": {
     "title": "持ち物一覧",
@@ -423,5 +424,33 @@
       "fri": "金",
       "sat": "土"
     }
+  },
+  "members": {
+    "title": "メンバー",
+    "count": "{count}人",
+    "leftLink": "退会済み {count}",
+    "leftTitle": "退会済み",
+    "leave": "退会にする",
+    "restore": "復帰させる",
+    "stateActive": "在籍中",
+    "stateLeft": "退会済み",
+    "grade": "学年",
+    "role": "役割",
+    "attended": "出席した活動",
+    "itemCount": "登録した持ち物",
+    "confirmLeave": "{name}さんを退会にしますか?",
+    "confirmLeaveNote": "ログインできなくなります。あとで復帰させられます",
+    "confirmRestore": "{name}さんを復帰させますか?",
+    "confirmRestoreNote": "ログインできるようになります",
+    "cancel": "キャンセル",
+    "error": "うまくいきませんでした。もう一度お試しください"
+  },
+  "attendanceCheck": {
+    "title": "出欠を確認",
+    "button": "出欠を確認",
+    "closed": "出欠確認は、活動の時間中に使えます",
+    "addWalkIn": "予定外の参加を追加",
+    "save": "確認を保存",
+    "error": "保存できませんでした。もう一度お試しください"
   }
 }

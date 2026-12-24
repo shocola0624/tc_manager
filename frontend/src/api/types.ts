@@ -331,3 +331,22 @@ export interface ErrorBody {
   code: string;
   detail: string | null;
 }
+
+export interface AttendanceCheck {
+  activity_id: string;
+  discord_user_id: string;
+  present: boolean;
+  checked_by: string;
+  checked_at: string;
+}
+
+export interface AttendanceCheckResponse {
+  data: AttendanceCheck[];
+  /** 出欠確認ができる時間帯(開始30分前〜終了3時間後)かどうか */
+  open: boolean;
+}
+
+export interface AttendanceCheckEntry {
+  discord_user_id: string;
+  present: boolean;
+}

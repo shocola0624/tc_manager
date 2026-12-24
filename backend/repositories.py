@@ -55,3 +55,7 @@ def get_shopping_presets_repository(request: Request) -> SheetRepository:
 
 def get_task_presets_repository(request: Request) -> SheetRepository:
     return request.app.state.task_presets_repo
+
+
+def get_attendance_checks_repository(request: Request) -> SheetRepository:
+    return request.app.state.attendance_checks_repo

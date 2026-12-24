@@ -160,3 +160,24 @@ export function BellIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** メンバー(人が2人)アイコン。左レールの「メンバー」とホームの入口で使う。 */
+export function MembersIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 19.5c.9-3.4 3.2-5 6-5s5.1 1.6 6 5" />
+      <circle cx="17" cy="9" r="2.4" />
+      <path d="M17 14c2.2.2 3.6 1.6 4.2 4" />
+    </svg>
+  );
+}

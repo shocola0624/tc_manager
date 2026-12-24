@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useActivities, useCurrentAssignments, useCurrentWindowAttendance, useItems, useTasks } from "../api/hooks";
 import { useAuth } from "../auth/AuthProvider";
+import { MembersIcon } from "../components/icons";
 import { ActivityList } from "../home/ActivityList";
 import { myOpenTasks, myStatusByActivity, upcomingActivities } from "../home/homeModel";
 import { MonthCalendar } from "../home/MonthCalendar";
@@ -59,6 +61,10 @@ export function HomePage() {
         <ActivityList upcoming={upcoming} statusByActivity={statusByActivity} gearByActivity={myGearByActivity} />
         <MyTasks tasks={myTasks} />
       </div>
+      <Link to="/members" className={styles.membersEntry}>
+        <MembersIcon className={styles.membersIcon} />
+        {t("nav.members")}
+      </Link>
     </main>
   );
 }

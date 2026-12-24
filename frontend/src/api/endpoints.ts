@@ -4,6 +4,8 @@ import type {
   ActivityCreateRequest,
   ActivityUpdateRequest,
   Attendance,
+  AttendanceCheckEntry,
+  AttendanceCheckResponse,
   AttendanceStatus,
   AttendanceUpdateRequest,
   AssignmentAddRequest,
@@ -45,6 +47,16 @@ export const authApi = {
 
 export const usersApi = {
   list: () => apiClient.get<ListResponse<User>>("/api/users"),
+  /** 退会(false)・復帰(true)。幹部だけ。 */
+  setActive: (discordUserId: string, isActive: boolean) =>
+    apiClient.patch<User>(`/api/users/${encodeURIComponent(discordUserId)}/active`, { is_active: isActive }),
+};
+
+export const attendanceChecksApi = {
+  get: (activityId: string) =>
+    apiClient.get<AttendanceCheckResponse>(`/api/attendance-checks/${encodeURIComponent(activityId)}`),
+  save: (activityId: string, entries: AttendanceCheckEntry[]) =>
+    apiClient.put<AttendanceCheckResponse>(`/api/attendance-checks/${encodeURIComponent(activityId)}`, { entries }),
 };
 
 export const itemsApi = {

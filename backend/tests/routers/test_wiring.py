@@ -11,3 +11,9 @@ def test_router_prefixes_match_api_layout():
     assert activities_router.prefix == "/api/activities"
     assert attendance_router.prefix == "/api/attendance"
     assert assignments_router.prefix == "/api/assignments"
+
+
+def test_attendance_checks_prefix():
+    from routers.attendance_checks import router
+
+    assert router.prefix == "/api/attendance-checks"

@@ -361,3 +361,18 @@
   color: var(--muted);
   font-size: 16px;
 }
+
+/* 活動の時間中だけ出る、出欠確認の大きなボタン(ログイン中の誰でも) */
+.checkEntry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border-radius: var(--radius-card);
+  background: var(--accent);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  touch-action: manipulation;
+}
