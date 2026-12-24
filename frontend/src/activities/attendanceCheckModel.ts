@@ -31,10 +31,3 @@ export function buildCheckRows(
   }
   return rows.sort((a, b) => (a.user.name_kana || a.user.name).localeCompare(b.user.name_kana || b.user.name, "ja"));
 }
-
-/** 活動の時間中に出欠確認を始められるか(サーバーの open と同じ窓: 開始30分前〜終了3時間後)。 */
-export function isCheckWindow(startsAtIso: string, durationMin: number, now: Date): boolean {
-  const start = new Date(startsAtIso).getTime();
-  const end = start + durationMin * 60_000;
-  return start - 30 * 60_000 <= now.getTime() && now.getTime() <= end + 3 * 3_600_000;
-}

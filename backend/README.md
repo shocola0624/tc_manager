@@ -199,7 +199,7 @@ ngrok http 8000
 |---|---|---|
 | `GET /api/users` | 要ログイン | ユーザーの一覧(担当者の選択などに使う) |
 | `PATCH /api/users/{discord_user_id}/active` | 幹部(admin)のみ | 退会(`is_active=false`)と復帰。自分自身は退会できない |
-| `GET /api/attendance-checks/{activity_id}`、`PUT /api/attendance-checks/{activity_id}` | 要ログイン(出欠係は決めない) | 活動中に実際に来た人の記録。保存は全員分の入れ替えで、同時なら後から保存した方が残る。保存できるのは活動の開始30分前〜終了3時間後(時間は仮置き)。変更前後は `audit_log` に残る |
+| `GET /api/attendance-checks/{activity_id}`、`PUT /api/attendance-checks/{activity_id}` | 要ログイン(出欠係は決めない) | 活動中に実際に来た人の記録。保存は全員分の入れ替えで、同時なら後から保存した方が残る。時間の制限はない。変更前後は `audit_log` に残る |
 | `POST /discord/interactions` | Discord の署名(Ed25519) | Interactions の受け口。PING への応答と、出欠ボタンの押下(deferred ack + follow-up) |
 
 ## `scripts/` について

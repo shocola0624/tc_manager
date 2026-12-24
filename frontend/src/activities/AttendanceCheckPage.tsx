@@ -45,14 +45,6 @@ export function AttendanceCheckPage() {
   if (!activity) return <Navigate to="/activities" replace />;
 
   const detailPath = `/activities/${activity.activity_id}`;
-  if (!checkQuery.data?.open) {
-    return (
-      <>
-        <DetailHeader label={activity.title} fallbackTo={detailPath} />
-        <main><p>{t("attendanceCheck.closed")}</p></main>
-      </>
-    );
-  }
 
   const shown = new Set(rows.map((r) => r.user.discord_user_id));
   const candidates = activeUsers.filter((u) => !shown.has(u.discord_user_id));

@@ -342,8 +342,6 @@ export interface AttendanceCheck {
 
 export interface AttendanceCheckResponse {
   data: AttendanceCheck[];
-  /** 出欠確認ができる時間帯(開始30分前〜終了3時間後)かどうか */
-  open: boolean;
 }
 
 export interface AttendanceCheckEntry {

@@ -122,20 +122,21 @@ def test_any_member_can_save_check_during_activity():
     c2.put("/api/attendance-checks/a1", json={"entries": [{"discord_user_id": "u2", "present": True}]})
     got = c2.get("/api/attendance-checks/a1").json()
     assert [(x["discord_user_id"], x["checked_by"]) for x in got["data"]] == [("u2", "u3")]
-    assert got["open"] is True
 
 
-def test_check_closed_outside_window_and_unknowns():
+@pytest.mark.parametrize("delta", [timedelta(days=2), timedelta(days=-2)])
+def test_check_has_no_time_limit(delta):
     users = MemRepo([_urow("u1")])
-    future = MemRepo([_arow("a1", _now() + timedelta(days=2))])
-    past = MemRepo([_arow("a1", _now() - timedelta(days=2))])
+    acts = MemRepo([_arow("a1", _now() + delta)])
+    c = _client(_user("u1"), users, acts, MemRepo())
     body = {"entries": [{"discord_user_id": "u1", "present": True}]}
-    for acts in (future, past):
-        c = _client(_user("u1"), users, acts, MemRepo())
-        assert c.put("/api/attendance-checks/a1", json=body).status_code == 409
-        assert c.get("/api/attendance-checks/a1").json()["open"] is False
-    live = MemRepo([_arow("a1", _now())])
-    c = _client(_user("u1"), users, live, MemRepo())
+    assert c.put("/api/attendance-checks/a1", json=body).status_code == 200
+
+
+def test_unknown_user_and_unknown_activity():
+    users = MemRepo([_urow("u1")])
+    c = _client(_user("u1"), users, MemRepo([_arow("a1", _now())]), MemRepo())
     bad = {"entries": [{"discord_user_id": "ghost", "present": True}]}
     assert c.put("/api/attendance-checks/a1", json=bad).status_code == 422
-    assert c.put("/api/attendance-checks/nope", json=body).status_code == 404
+    ok = {"entries": [{"discord_user_id": "u1", "present": True}]}
+    assert c.put("/api/attendance-checks/nope", json=ok).status_code == 404

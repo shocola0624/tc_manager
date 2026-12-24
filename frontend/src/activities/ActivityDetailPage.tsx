@@ -27,7 +27,6 @@ import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import styles from "./ActivityDetailPage.module.css";
 import { computeEndTimeIso } from "./dateTime";
-import { isCheckWindow } from "./attendanceCheckModel";
 import { canManageActivities } from "./permissions";
 
 /** 活動詳細画面。「準備が整っているかどうか」が主役(screen-reference.dc.html 画面2)。 */
@@ -199,11 +198,9 @@ export function ActivityDetailPage() {
 
           {activity.description && <p className={styles.description}>{activity.description}</p>}
 
-          {isCheckWindow(activity.starts_at, activity.duration_min, now) && (
-            <Link to={`/activities/${activity.activity_id}/check`} className={styles.checkEntry}>
-              {t("attendanceCheck.button")}
-            </Link>
-          )}
+          <Link to={`/activities/${activity.activity_id}/check`} className={styles.checkEntry}>
+            {t("attendanceCheck.button")}
+          </Link>
 
           <details className={styles.tallyDetails}>
             <summary className={styles.tallySummary}>
