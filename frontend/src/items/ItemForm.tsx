@@ -7,7 +7,6 @@ import { QuantityStepper } from "../components/QuantityStepper";
 import { useI18n } from "../i18n/useI18n";
 import styles from "./ItemForm.module.css";
 import { CATEGORIES } from "./grouping";
-import { canSetOwnerCircle } from "./permissions";
 
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 
@@ -37,7 +36,7 @@ export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: I
   const [quantity, setQuantity] = useState(item?.quantity ?? 1);
   const [ownAsCircle, setOwnAsCircle] = useState(item?.owner_id === CIRCLE_OWNER_ID);
 
-  const canChooseCircle = mode === "create" && canSetOwnerCircle(currentUser);
+  const canChooseCircle = mode === "create";
   const pending = createItem.isPending || updateItem.isPending;
   const error = mode === "create" ? createItem.error : updateItem.error;
 

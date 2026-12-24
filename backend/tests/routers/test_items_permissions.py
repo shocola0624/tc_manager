@@ -58,8 +58,8 @@ def test_admin_can_edit_circle_item():
     )
 
 
-def test_member_cannot_edit_circle_item():
-    assert not can_edit_item(
+def test_member_can_edit_circle_item():
+    assert can_edit_item(
         _item(owner_id=CIRCLE_OWNER_ID), _user(discord_user_id="u1", role=Role.MEMBER)
     )
 
@@ -68,8 +68,8 @@ def test_anyone_can_set_self_as_owner():
     assert can_set_owner("u1", _user(discord_user_id="u1", role=Role.MEMBER))
 
 
-def test_member_cannot_set_circle_as_owner():
-    assert not can_set_owner(CIRCLE_OWNER_ID, _user(discord_user_id="u1", role=Role.MEMBER))
+def test_member_can_set_circle_as_owner():
+    assert can_set_owner(CIRCLE_OWNER_ID, _user(discord_user_id="u1", role=Role.MEMBER))
 
 
 def test_officer_can_set_circle_as_owner():

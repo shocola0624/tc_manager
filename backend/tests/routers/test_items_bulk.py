@@ -136,13 +136,12 @@ def test_bulk_rejects_non_positive_quantity_without_writing(items_repo):
     assert items_repo.read_all() == []
 
 
-def test_bulk_member_cannot_set_circle_owner(items_repo):
+def test_bulk_member_can_set_circle_owner(items_repo):
     client = _client(items_repo, _user(role=Role.MEMBER))
 
     response = client.post("/api/items/bulk", json={"items": [_entry()], "owner_id": CIRCLE_OWNER_ID})
 
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "owner_not_allowed"
+    assert response.status_code == 200
 
 
 def test_missing_quantity_column_value_defaults_to_one(fake_client_factory):
