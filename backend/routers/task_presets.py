@@ -17,7 +17,7 @@ from sheets.schemas import Role, TaskPreset, User
 from ._common import make_list_router
 from .budget_items_schemas import TaskPresetRequest
 
-# タスクの定番(毎回同じ準備タスク)。追加・編集・削除は会計(役員・管理者)のみ。
+# タスクの定番(毎回同じ準備タスク)。追加・編集・削除は会計(運営チーム・幹部)のみ。
 router = make_list_router(
     prefix="/api/task-presets",
     tags=["task-presets"],

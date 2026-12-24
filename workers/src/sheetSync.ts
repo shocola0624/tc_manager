@@ -126,7 +126,7 @@ export function decideNotice(results: ("success" | "failed")[]): "failure" | "re
 
 export interface RunDeps extends SyncDeps {
   query: Query;
-  /** 管理者用チャンネルへの通知。 */
+  /** 幹部用チャンネルへの通知。 */
   notify: (message: string) => Promise<void>;
 }
 
