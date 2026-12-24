@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useCreateItem, useUpdateItem } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
-import type { Category, CurrentUser, Item, Storage } from "../api/types";
+import type { Category, Item, Storage } from "../api/types";
 import { Button } from "../components/Button";
 import { QuantityStepper } from "../components/QuantityStepper";
 import { useI18n } from "../i18n/useI18n";
@@ -13,7 +13,6 @@ const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 interface ItemFormProps {
   mode: "create" | "edit";
   item?: Item;
-  currentUser: CurrentUser;
   onDone: () => void;
   /** 編集モードでのみ渡す。渡された場合、フォーム下部に削除ボタンを表示する。 */
   onRequestDelete?: () => void;
@@ -23,7 +22,7 @@ interface ItemFormProps {
  * 登録・編集で共通のフォーム。item_id は入力項目に含めない(アプリが採番するため、
  * 人間が入力する余地を作らない: CLAUDE.md §4)。owner_id は編集時には変更できない。
  */
-export function ItemForm({ mode, item, currentUser, onDone, onRequestDelete }: ItemFormProps) {
+export function ItemForm({ mode, item, onDone, onRequestDelete }: ItemFormProps) {
   const { t } = useI18n();
   const createItem = useCreateItem();
   const updateItem = useUpdateItem();

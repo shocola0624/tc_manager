@@ -33,7 +33,6 @@ export function ItemEditPage() {
         <ItemForm
           mode="edit"
           item={item}
-          currentUser={user}
           onDone={done}
           onRequestDelete={() => {
             if (window.confirm(t("items.deleteConfirm"))) deleteItem.mutate(item.item_id, { onSuccess: done });
