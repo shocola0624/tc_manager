@@ -10,12 +10,7 @@ export function canEditItem(item: Item, user: CurrentUser): boolean {
     return true;
   }
   if (item.owner_id === CIRCLE_OWNER_ID) {
-    return user.role === "admin" || user.role === "officer";
+    return true; // サークルの持ち物は全員が編集・削除できる(2026-12-24)
   }
   return user.role === "admin";
-}
-
-/** 登録フォームで「サークル所有」を選べるかどうか(admin/officer のみ)。 */
-export function canSetOwnerCircle(user: CurrentUser): boolean {
-  return user.role === "admin" || user.role === "officer";
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CIRCLE_OWNER_ID } from "../api/types";
 import type { CurrentUser, Item } from "../api/types";
-import { canEditItem, canSetOwnerCircle } from "./permissions";
+import { canEditItem } from "./permissions";
 
 function item(overrides: Partial<Item> = {}): Item {
   return {
@@ -61,23 +61,12 @@ describe("canEditItem", () => {
     ).toBe(true);
   });
 
-  it("forbids a member from editing a circle-owned item", () => {
+  it("allows a member to edit a circle-owned item", () => {
     expect(
       canEditItem(
         item({ owner_id: CIRCLE_OWNER_ID }),
         user({ discord_user_id: "u1", role: "member" }),
       ),
-    ).toBe(false);
-  });
-});
-
-describe("canSetOwnerCircle", () => {
-  it("allows admin and officer", () => {
-    expect(canSetOwnerCircle(user({ role: "admin" }))).toBe(true);
-    expect(canSetOwnerCircle(user({ role: "officer" }))).toBe(true);
-  });
-
-  it("forbids member", () => {
-    expect(canSetOwnerCircle(user({ role: "member" }))).toBe(false);
+    ).toBe(true);
   });
 });

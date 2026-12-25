@@ -18,7 +18,6 @@ import {
   normalizeText,
 } from "./grouping";
 import styles from "./ItemAddPage.module.css";
-import { canSetOwnerCircle } from "./permissions";
 
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 
@@ -49,10 +48,8 @@ export function ItemAddPage() {
   const [selected, setSelected] = useState<Map<string, Selection>>(new Map());
   const [newEntries, setNewEntries] = useState<NewEntry[]>([]);
   const [draft, setDraft] = useState<ItemBulkEntry | null>(null);
-  // 最初に、サークル/自分のどちらの持ち物かを聞く(サークルを選べる人だけ。他の人は自分で固定)
-  const [ownerChoice, setOwnerChoice] = useState<"mine" | "circle" | null>(
-    user && canSetOwnerCircle(user) ? null : "mine",
-  );
+  // 最初に、サークル/自分のどちらの持ち物かを聞く
+  const [ownerChoice, setOwnerChoice] = useState<"mine" | "circle" | null>(null);
   const [nextLocalId, setNextLocalId] = useState(1);
 
   // サークルの持ち物は部室にあるので、保管場所の既定は「部室」にする(「持ち主」のままだと、活動の器具選択で隠れる)

@@ -175,8 +175,8 @@ ngrok http 8000
 | メソッド/パス | 認可 | 概要 |
 |---|---|---|
 | `GET /api/items` | 要ログイン | 持ち物の一覧 |
-| `POST /api/items`、`POST /api/items/bulk` | 要ログイン(本人の分。サークル所有は幹部・運営チーム) | 持ち物の登録(まとめて登録も可) |
-| `PATCH /api/items/{item_id}`、`DELETE /api/items/{item_id}` | 持ち主本人(サークル所有は幹部・運営チーム、他人の分は幹部) | 持ち物の編集・削除 |
+| `POST /api/items`、`POST /api/items/bulk` | 要ログイン(本人の分とサークル所有。サークル所有は全員) | 持ち物の登録(まとめて登録も可) |
+| `PATCH /api/items/{item_id}`、`DELETE /api/items/{item_id}` | 持ち主本人(サークル所有は全員、他人の分は管理者) | 持ち物の編集・削除 |
 | `GET /api/assignments/candidates` | 要ログイン | 活動日に持参できる器具の候補 |
 | `GET /api/assignments`、`GET /api/assignments/current` | 要ログイン | 割り当ての履歴と、現在の状態 |
 | `POST /api/assignments`、`POST /api/assignments/remove` | 要ログイン(他人を持参担当に指名できるのは幹部・運営チーム) | 器具の割り当てと解除 |

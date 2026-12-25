@@ -103,13 +103,13 @@ def test_create_item_item_id_is_not_settable_by_client(items_repo):
     assert body["item_id"] != ""
 
 
-def test_member_cannot_create_circle_owned_item(items_repo):
+def test_member_can_create_circle_owned_item(items_repo):
     client = _build_client(items_repo, _user(role=Role.MEMBER))
 
     response = client.post("/api/items", json=_create_payload(owner_id=CIRCLE_OWNER_ID))
 
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "owner_not_allowed"
+    assert response.status_code == 200
+    assert response.json()["owner_id"] == CIRCLE_OWNER_ID
 
 
 def test_officer_can_create_circle_owned_item(items_repo):
@@ -165,7 +165,7 @@ def test_admin_can_update_others_item(items_repo):
     assert response.json()["name"] == "fixed by admin"
 
 
-def test_officer_can_update_circle_item_but_member_cannot(items_repo):
+def test_member_can_update_and_delete_circle_item(items_repo):
     officer_client = _build_client(items_repo, _user(discord_user_id="o1", role=Role.OFFICER))
     item_id = officer_client.post(
         "/api/items", json=_create_payload(owner_id=CIRCLE_OWNER_ID)
@@ -175,8 +175,9 @@ def test_officer_can_update_circle_item_but_member_cannot(items_repo):
     assert response.status_code == 200
 
     member_client = _build_client(items_repo, _user(discord_user_id="m1", role=Role.MEMBER))
-    response = member_client.patch(f"/api/items/{item_id}", json={"name": "nope"})
-    assert response.status_code == 403
+    response = member_client.patch(f"/api/items/{item_id}", json={"name": "by member"})
+    assert response.status_code == 200
+    assert member_client.delete(f"/api/items/{item_id}").status_code == 200
 
 
 def test_update_unknown_item_returns_404(items_repo):
