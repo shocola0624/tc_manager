@@ -1,7 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import iconUrl from "../assets/icon.jpg";
 import { useI18n } from "../i18n/useI18n";
-import { ActivitiesIcon, CalendarGridIcon, HomeIcon, ItemsIcon, TasksIcon } from "./icons";
+import { ActivitiesIcon, CalendarGridIcon, HomeIcon, ItemsIcon, MembersIcon, TasksIcon } from "./icons";
 import styles from "./AppNav.module.css";
 import { useNavBadges } from "./useNavBadges";
 
@@ -19,6 +19,8 @@ export function AppNav() {
     { to: "/tasks", Icon: TasksIcon, label: t("nav.tasks"), end: false, badge: badges.openTasks, strong: badges.hasOverdueTask },
     { to: "/calendar", Icon: CalendarGridIcon, label: t("nav.calendar"), end: false, badge: 0, strong: false },
   ];
+  // 下タブは5つのまま。メンバーは広い画面(左レール)だけ、スマホはホームの大ボタンから入る
+  const railOnly = { to: "/members", Icon: MembersIcon, label: t("nav.members"), end: false, badge: 0, strong: false };
   return (
     <nav className={styles.nav} aria-label={t("nav.label")}>
       <Link to="/" className={styles.brand}>
@@ -32,6 +34,10 @@ export function AppNav() {
           {badge > 0 ? <span className={`${styles.badge} ${strong ? styles.badgeStrong : ""}`}>{badge}</span> : null}
         </NavLink>
       ))}
+      <NavLink to={railOnly.to} className={`${styles.item} ${styles.railOnly}`}>
+        <railOnly.Icon className={styles.icon} />
+        <span className={styles.label}>{railOnly.label}</span>
+      </NavLink>
     </nav>
   );
 }

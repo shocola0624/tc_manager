@@ -29,7 +29,7 @@ cp .env.example .env
 | `DISCORD_BOT_TOKEN` / `DISCORD_GUILD_ID` | ○ | Bot とサークルのサーバー |
 | `DISCORD_PUBLIC_KEY` | ○ | Interactions の署名検証 |
 | `DISCORD_ANNOUNCE_CHANNEL_ID` / `DISCORD_CONFIRM_ANNOUNCE_CHANNEL_ID` | ○ | 告知と、確定情報の投稿先チャンネル |
-| `DISCORD_ADMIN_ROLE_ID` / `DISCORD_OFFICER_ROLE_ID` | | 管理者・幹部に対応する Discord のロール |
+| `DISCORD_ADMIN_ROLE_ID` / `DISCORD_OFFICER_ROLE_ID` | | 幹部(admin)・運営チーム(officer)に対応する Discord のロール |
 | `SESSION_SECRET_KEY` / `FRONTEND_BASE_URL` / `COOKIE_SECURE` | ○ | ログイン状態と画面との連携(下の「セッション」) |
 | `TEST_DATABASE_URL` | | DB を使うテスト用(未設定ならそのテストは飛ばす) |
 
@@ -161,11 +161,11 @@ ngrok http 8000
 |---|---|---|
 | `GET /api/activities` | 要ログイン | 活動日の一覧(過去分を含む) |
 | `GET /api/activities/current-window` | 要ログイン | ホーム画面向け。スプレッドシート時代は直近の分だけを返す軽量版だったが、DB では絞り込まず、`GET /api/activities` と同じ内容を返す |
-| `POST /api/activities` | 管理者・幹部 | 活動日の作成 |
-| `PATCH /api/activities/{activity_id}` | 管理者・幹部 | 活動日の編集 |
-| `DELETE /api/activities/{activity_id}` | 管理者・幹部 | 活動日の削除 |
-| `POST /api/activities/{activity_id}/announce` | 管理者・幹部 | Discord へ告知を投稿し、出欠ボタンを付ける(何度でも再投稿できる) |
-| `POST /api/activities/{activity_id}/confirm` | 管理者・幹部 | 確定情報(器具・予算・タスクなど)を Discord へ投稿 |
+| `POST /api/activities` | 幹部・運営チーム | 活動日の作成 |
+| `PATCH /api/activities/{activity_id}` | 幹部・運営チーム | 活動日の編集 |
+| `DELETE /api/activities/{activity_id}` | 幹部・運営チーム | 活動日の削除 |
+| `POST /api/activities/{activity_id}/announce` | 幹部・運営チーム | Discord へ告知を投稿し、出欠ボタンを付ける(何度でも再投稿できる) |
+| `POST /api/activities/{activity_id}/confirm` | 幹部・運営チーム | 確定情報(器具・予算・タスクなど)を Discord へ投稿 |
 | `GET /api/attendance` | 要ログイン | 出欠の一覧 |
 | `GET /api/attendance/current-window` | 要ログイン | ホーム画面向け。上と同じ理由で、`GET /api/attendance` と同じ内容を返す |
 | `PUT /api/attendance/{activity_id}` | 要ログイン(本人の分だけ) | 自分の出欠を登録・更新 |
@@ -179,7 +179,7 @@ ngrok http 8000
 | `PATCH /api/items/{item_id}`、`DELETE /api/items/{item_id}` | 持ち主本人(サークル所有は全員、他人の分は管理者) | 持ち物の編集・削除 |
 | `GET /api/assignments/candidates` | 要ログイン | 活動日に持参できる器具の候補 |
 | `GET /api/assignments`、`GET /api/assignments/current` | 要ログイン | 割り当ての履歴と、現在の状態 |
-| `POST /api/assignments`、`POST /api/assignments/remove` | 要ログイン(他人を持参担当に指名できるのは管理者・幹部) | 器具の割り当てと解除 |
+| `POST /api/assignments`、`POST /api/assignments/remove` | 要ログイン(他人を持参担当に指名できるのは幹部・運営チーム) | 器具の割り当てと解除 |
 
 ### タスク・買い物・予算
 
@@ -188,9 +188,9 @@ ngrok http 8000
 | `GET /api/tasks`、`POST /api/tasks` | 要ログイン(公開範囲が自分の役割以下のもの) | タスクの一覧・作成 |
 | `PATCH /api/tasks/{task_id}`、`DELETE /api/tasks/{task_id}` | 同上 | タスクの編集・削除 |
 | `GET /api/task-presets`、`GET /api/shopping-presets` | 要ログイン | 定番のタスク・買い物の一覧 |
-| `POST`、`PUT /{preset_id}`、`DELETE /{preset_id}`(上の2つのパス) | 管理者・幹部 | 定番の追加・編集・削除 |
+| `POST`、`PUT /{preset_id}`、`DELETE /{preset_id}`(上の2つのパス) | 幹部・運営チーム | 定番の追加・編集・削除 |
 | `GET /api/budget-items` | 要ログイン | 買い物・予算の項目の一覧 |
-| `POST /api/budget-items`、`DELETE /api/budget-items/{budget_item_id}` | 管理者・幹部 | 項目の追加・削除 |
+| `POST /api/budget-items`、`DELETE /api/budget-items/{budget_item_id}` | 幹部・運営チーム | 項目の追加・削除 |
 | `PATCH /api/budget-items/{budget_item_id}` | 要ログイン | 購入済みにする・担当する・個数を変える |
 
 ### ユーザー・Discord
@@ -198,6 +198,8 @@ ngrok http 8000
 | メソッド/パス | 認可 | 概要 |
 |---|---|---|
 | `GET /api/users` | 要ログイン | ユーザーの一覧(担当者の選択などに使う) |
+| `PATCH /api/users/{discord_user_id}/active` | 幹部(admin)のみ | 退会(`is_active=false`)と復帰。自分自身は退会できない |
+| `GET /api/attendance-checks/{activity_id}`、`PUT /api/attendance-checks/{activity_id}` | 要ログイン(出欠係は決めない) | 活動中に実際に来た人の記録。保存は全員分の入れ替えで、同時なら後から保存した方が残る。時間の制限はない。変更前後は `audit_log` に残る |
 | `POST /discord/interactions` | Discord の署名(Ed25519) | Interactions の受け口。PING への応答と、出欠ボタンの押下(deferred ack + follow-up) |
 
 ## `scripts/` について

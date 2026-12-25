@@ -9,7 +9,7 @@ interface InvalidRowsWarningProps {
 /**
  * ListResponse.invalid_rows をそのまま受け取り警告表示する共通コンポーネント。
  * reason はバックエンドの検証エラーをそのまま格納した非翻訳の技術的文字列であり、
- * 主にシートを修正する管理者向けの手がかりとして表示する(t() では変換しない)。
+ * 主にシートを修正する幹部向けの手がかりとして表示する(t() では変換しない)。
  */
 export function InvalidRowsWarning({ invalidRows }: InvalidRowsWarningProps) {
   const { t } = useI18n();

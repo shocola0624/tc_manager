@@ -43,7 +43,7 @@ describe("buildTab", () => {
     const tab = buildTab(users, [{ name: "山田 太郎", role: "officer", is_active: true, discord_user_id: "111" }]);
     expect(tab.values).toEqual([
       ["名前", "役割", "有効", "ユーザーID"],
-      ["山田 太郎", "幹部", "はい", "111"],
+      ["山田 太郎", "運営チーム", "はい", "111"],
     ]);
   });
 

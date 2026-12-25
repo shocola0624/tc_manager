@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ActivitiesPage } from "./activities/ActivitiesPage";
+import { AttendanceCheckPage } from "./activities/AttendanceCheckPage";
+import { LeftMembersPage, MembersPage } from "./members/MembersPage";
+import { MemberProfilePage } from "./members/MemberProfilePage";
 import { ActivityDetailPage } from "./activities/ActivityDetailPage";
 import { ItemSelectionPage } from "./activities/ItemSelectionPage";
 import { useAuth } from "./auth/AuthProvider";
@@ -79,6 +82,9 @@ export function AppRouter() {
       >
         <Route index element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="members" element={<MembersPage />} />
+        <Route path="members/left" element={<LeftMembersPage />} />
+        <Route path="members/:userId" element={<MemberProfilePage />} />
         <Route path="items" element={<ItemsPage />} />
         <Route path="items/add" element={<ItemAddPage />} />
         <Route path="items/:itemId/edit" element={<ItemEditPage />} />
@@ -98,6 +104,7 @@ export function AppRouter() {
         <Route path="activities/new" element={<ActivityFormPage />} />
         <Route path="activities/:activityId/edit" element={<ActivityFormPage />} />
         <Route path="activities/:activityId" element={<ActivityDetailPage />} />
+        <Route path="activities/:activityId/check" element={<AttendanceCheckPage />} />
         <Route path="activities/:activityId/select-item" element={<ItemSelectionPage />} />
       </Route>
     </Routes>

@@ -273,7 +273,7 @@ async def update_me(
     settings: AuthSettings = Depends(get_auth_settings),
 ) -> CurrentUserResponse:
     """自分の氏名・学年のみを更新する。role/is_active/locale はここでは変更できない
-    (役職はDiscordロールから自動算出、有効/無効は管理者操作のため、CLAUDE.md §6)。"""
+    (役職はDiscordロールから自動算出、有効/無効は幹部の操作のため、CLAUDE.md §6)。"""
     record = {"name": payload.name, "name_kana": payload.name_kana, "grade": payload.grade}
     await log_write(
         lambda: users_repo.update_by_key("discord_user_id", user.discord_user_id, record),

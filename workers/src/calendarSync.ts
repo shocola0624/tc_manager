@@ -98,7 +98,7 @@ export function buildTaskEvent(task: TaskRow): CalendarEvent {
  *
  * - is_active=FALSE(論理削除)の行は対象外 → カレンダー上に残っていれば削除される
  * - タスクは visibility=member のものだけ。同期先カレンダーは部員全体に共有する想定のため、
- *   幹部限定(admin/officer)のタスクをカレンダー経由で漏らさない
+ *   幹部・運営チーム限定(admin/officer)のタスクをカレンダー経由で漏らさない
  */
 export function collectSyncTargets(input: {
   activities: ActivityRow[];

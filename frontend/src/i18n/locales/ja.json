@@ -18,10 +18,10 @@
     "loginButton": "Discordでログイン",
     "loginError": {
       "not_member": "このアカウントは、サークルのDiscordサーバーに参加していません。参加してから、もう一度ログインしてください。",
-      "inactive": "アカウントが無効化されています。管理者にお問い合わせください。",
+      "inactive": "アカウントが無効化されています。幹部にお問い合わせください。",
       "access_denied": "ログインが取り消されました。",
       "oauth_failed": "ログインできませんでした。もう一度お試しください。",
-      "invalid_user_row": "ユーザー情報が不正です。管理者にお問い合わせください。"
+      "invalid_user_row": "ユーザー情報が不正です。幹部にお問い合わせください。"
     },
     "registerTitle": "初回登録",
     "registerNameLabel": "本名(フルネーム)",
@@ -29,7 +29,7 @@
     "registerSubmit": "登録する",
     "registerSubmitting": "登録しています…",
     "inactiveTitle": "アカウントが無効です",
-    "inactiveDescription": "管理者にお問い合わせください。"
+    "inactiveDescription": "幹部にお問い合わせください。"
   },
   "errors": {
     "not_authenticated": "ログインが必要です。",
@@ -38,14 +38,14 @@
     "not_guild_member": "サークルのDiscordサーバーに参加していないため、利用できません。",
     "discord_unavailable": "Discordに接続できませんでした。しばらくしてからお試しください。",
     "insufficient_role": "この操作を行う権限がありません。",
-    "invalid_user_row": "ユーザー情報が不正です。管理者にお問い合わせください。",
+    "invalid_user_row": "ユーザー情報が不正です。幹部にお問い合わせください。",
     "user_not_found": "ユーザーが見つかりません。",
     "already_registered": "すでに登録済みです。",
     "registration_session_expired": "登録セッションの有効期限が切れました。もう一度ログインしてください。",
-    "database_not_configured": "データベースが設定されていません。管理者にお問い合わせください。",
+    "database_not_configured": "データベースが設定されていません。幹部にお問い合わせください。",
     "database_error": "データベースの処理でエラーが起きました。",
     "database_unavailable": "データベースに接続できません。しばらくしてからお試しください。",
-    "server_misconfigured": "サーバーの設定に問題があります。管理者にお問い合わせください。",
+    "server_misconfigured": "サーバーの設定に問題があります。幹部にお問い合わせください。",
     "validation_error": "入力内容に誤りがあります。ふりがなはひらがなで入力してください。",
     "not_found": "見つかりませんでした。",
     "conflict": "競合が発生しました。",
@@ -69,9 +69,9 @@
     "forbidden_task_edit": "このタスクを編集・削除する権限がありません。"
   },
   "roles": {
-    "admin": "管理者",
-    "officer": "幹部",
-    "member": "メンバー"
+    "admin": "幹部",
+    "officer": "運営チーム",
+    "member": "部員"
   },
   "profile": {
     "menuLabel": "プロフィール",
@@ -127,7 +127,8 @@
     "items": "持ち物",
     "activities": "活動日",
     "tasks": "タスク",
-    "calendar": "カレンダー"
+    "calendar": "カレンダー",
+    "members": "メンバー"
   },
   "items": {
     "title": "持ち物一覧",
@@ -423,5 +424,32 @@
       "fri": "金",
       "sat": "土"
     }
+  },
+  "members": {
+    "title": "メンバー",
+    "count": "{count}人",
+    "leftLink": "退会済み {count}",
+    "leftTitle": "退会済み",
+    "leave": "退会にする",
+    "restore": "復帰させる",
+    "stateActive": "在籍中",
+    "stateLeft": "退会済み",
+    "grade": "学年",
+    "role": "役割",
+    "attended": "出席した活動",
+    "itemCount": "登録した持ち物",
+    "confirmLeave": "{name}さんを退会にしますか?",
+    "confirmLeaveNote": "ログインできなくなります。あとで復帰させられます",
+    "confirmRestore": "{name}さんを復帰させますか?",
+    "confirmRestoreNote": "ログインできるようになります",
+    "cancel": "キャンセル",
+    "error": "うまくいきませんでした。もう一度お試しください"
+  },
+  "attendanceCheck": {
+    "title": "出欠を確認",
+    "button": "出欠を確認",
+    "addWalkIn": "予定外の参加を追加",
+    "save": "確認を保存",
+    "error": "保存できませんでした。もう一度お試しください"
   }
 }

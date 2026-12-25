@@ -331,3 +331,20 @@ export interface ErrorBody {
   code: string;
   detail: string | null;
 }
+
+export interface AttendanceCheck {
+  activity_id: string;
+  discord_user_id: string;
+  present: boolean;
+  checked_by: string;
+  checked_at: string;
+}
+
+export interface AttendanceCheckResponse {
+  data: AttendanceCheck[];
+}
+
+export interface AttendanceCheckEntry {
+  discord_user_id: string;
+  present: boolean;
+}

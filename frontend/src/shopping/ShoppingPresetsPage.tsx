@@ -13,7 +13,7 @@ import styles from "./ShoppingAddPage.module.css";
 
 type Tab = "shopping" | "task";
 
-/** 定番の一覧(買い物・タスク)。会計・管理者だけが編集できる。管理 → 定番から開く。 */
+/** 定番の一覧(買い物・タスク)。運営チーム・幹部だけが編集できる。管理 → 定番から開く。 */
 export function ShoppingPresetsPage() {
   const { t } = useI18n();
   const { user } = useAuth();

@@ -4,6 +4,7 @@ import {
   activitiesApi,
   assignmentsApi,
   attendanceApi,
+  attendanceChecksApi,
   budgetItemsApi,
   shoppingPresetsApi,
   taskPresetsApi,
@@ -12,6 +13,9 @@ import {
   usersApi,
 } from "./endpoints";
 import type {
+  AttendanceCheckEntry,
+  AttendanceCheckResponse,
+  User,
   Activity,
   ActivityCreateRequest,
   ActivityUpdateRequest,
@@ -325,6 +329,34 @@ export function useDeleteTaskPreset() {
     mutationFn: (presetId) => taskPresetsApi.remove(presetId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["taskPresets"] });
+    },
+  });
+}
+
+export function useSetUserActive() {
+  const queryClient = useQueryClient();
+  return useMutation<User, ApiError, { discordUserId: string; isActive: boolean }>({
+    mutationFn: ({ discordUserId, isActive }) => usersApi.setActive(discordUserId, isActive),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+}
+
+export function useAttendanceCheck(activityId: string | undefined) {
+  return useQuery({
+    queryKey: ["attendance-check", activityId],
+    queryFn: () => attendanceChecksApi.get(activityId ?? ""),
+    enabled: Boolean(activityId),
+  });
+}
+
+export function useSaveAttendanceCheck() {
+  const queryClient = useQueryClient();
+  return useMutation<AttendanceCheckResponse, ApiError, { activityId: string; entries: AttendanceCheckEntry[] }>({
+    mutationFn: ({ activityId, entries }) => attendanceChecksApi.save(activityId, entries),
+    onSuccess: (_data, { activityId }) => {
+      void queryClient.invalidateQueries({ queryKey: ["attendance-check", activityId] });
     },
   });
 }
