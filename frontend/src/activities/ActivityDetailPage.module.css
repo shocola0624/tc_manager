@@ -376,3 +376,40 @@
   text-decoration: none;
   touch-action: manipulation;
 }
+
+/* 器具の見出し: 右端に丸い+ボタン(追加は見出しの右に置く) */
+.bandWithAction {
+  padding-right: 0;
+}
+
+.bandRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bandBadgeInline {
+  padding: 1px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bandPlus {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.categoryCounts {
+  font-weight: 700;
+}
