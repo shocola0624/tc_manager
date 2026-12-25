@@ -2,7 +2,6 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { useItems } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
-import type { Category, Storage } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
@@ -10,11 +9,11 @@ import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
-import { CATEGORIES, categoryColorVar, groupByOwner, groupItems } from "./grouping";
+import { filterItems, NO_FILTERS, type ItemFilters } from "./filtering";
+import { categoryColorVar, groupByOwner, groupItems } from "./grouping";
+import { ItemFilterBar } from "./ItemFilterBar";
 import styles from "./ItemsPage.module.css";
 import { canEditItem } from "./permissions";
-
-const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 
 type ViewMode = "byOwner" | "byItem";
 
@@ -29,9 +28,7 @@ export function ItemsPage() {
   const navigate = useNavigate();
 
   const [view, setView] = useState<ViewMode>("byOwner");
-  const [categoryFilter, setCategoryFilter] = useState<Category | "all">("all");
-  const [storageFilter, setStorageFilter] = useState<Storage | "all">("all");
-  const [ownerFilter, setOwnerFilter] = useState<string>("all");
+  const [filters, setFilters] = useState<ItemFilters>(NO_FILTERS);
 
   const ownerDisplayName = (ownerId: string): string =>
     ownerId === CIRCLE_OWNER_ID ? t("items.ownerCircle") : (nameById.get(ownerId) ?? ownerId);
@@ -48,16 +45,7 @@ export function ItemsPage() {
     [activeItems],
   );
 
-  const visibleItems = useMemo(
-    () =>
-      activeItems.filter((item) => {
-        if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
-        if (storageFilter !== "all" && item.storage !== storageFilter) return false;
-        if (ownerFilter !== "all" && item.owner_id !== ownerFilter) return false;
-        return true;
-      }),
-    [activeItems, categoryFilter, storageFilter, ownerFilter],
-  );
+  const visibleItems = useMemo(() => filterItems(activeItems, filters), [activeItems, filters]);
 
   const ownerSections = useMemo(() => {
     const byOwner = groupByOwner(visibleItems);
@@ -128,60 +116,15 @@ export function ItemsPage() {
           ]}
         />
 
-        <div className={styles.toolbar}>
-          <div className={styles.chips} role="group" aria-label={t("items.filterCategory")}>
-            <button
-              type="button"
-              className={`${styles.chip} ${categoryFilter === "all" ? styles.chipActive : ""}`}
-              onClick={() => setCategoryFilter("all")}
-            >
-              {t("items.filterAll")}
-            </button>
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`${styles.chip} ${categoryFilter === c ? styles.chipActive : ""}`}
-                style={{ "--cat-color": categoryColorVar(c) } as CSSProperties}
-                onClick={() => setCategoryFilter(c)}
-              >
-                <span className={styles.chipDot} aria-hidden="true" />
-                {t(`categories.${c}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.legendRow}>
-          <div className={styles.secondaryFilters}>
-            <label>
-              <span className={styles.srOnly}>{t("items.filterStorage")}</span>
-              <select
-                className={styles.select}
-                value={storageFilter}
-                onChange={(event) => setStorageFilter(event.target.value as Storage | "all")}
-              >
-                <option value="all">{t("items.filterStorage")}</option>
-                {STORAGES.map((s) => (
-                  <option key={s} value={s}>
-                    {t(`storage.${s}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className={styles.srOnly}>{t("items.filterOwner")}</span>
-              <select className={styles.select} value={ownerFilter} onChange={(event) => setOwnerFilter(event.target.value)}>
-                <option value="all">{t("items.filterOwner")}</option>
-                {ownerOptions.map((ownerId) => (
-                  <option key={ownerId} value={ownerId}>
-                    {ownerDisplayName(ownerId)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
+        <ItemFilterBar
+          filters={filters}
+          onChange={setFilters}
+          ownerOptions={ownerOptions.map((ownerId) => ({
+            value: ownerId,
+            label: ownerKind(ownerId) === "mine" ? t("items.legendMine") : ownerDisplayName(ownerId),
+          }))}
+          countFor={(next) => filterItems(activeItems, next).length}
+        />
 
         {visibleItems.length === 0 ? (
           <p className={styles.empty}>{t("items.emptyList")}</p>

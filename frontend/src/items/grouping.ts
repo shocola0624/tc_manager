@@ -89,3 +89,15 @@ export function categoryColorVar(category: string): string {
   return `var(--cat-${(CATEGORIES as readonly string[]).includes(category) ? category : "other"})`;
 }
 
+
+/** 追加画面の並び。カテゴリーごとに、記入した品目と登録済みの品目をまとめる(空のカテゴリーは除く)。 */
+export function addSections<E extends { category: Category }>(
+  groups: readonly ItemGroup[],
+  entries: readonly E[],
+): { category: Category; entries: E[]; groups: ItemGroup[] }[] {
+  return CATEGORIES.map((category) => ({
+    category,
+    entries: entries.filter((e) => e.category === category),
+    groups: groups.filter((g) => g.category === category),
+  })).filter((section) => section.entries.length > 0 || section.groups.length > 0);
+}
