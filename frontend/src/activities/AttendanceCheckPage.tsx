@@ -12,7 +12,7 @@ import styles from "./AttendanceCheckPage.module.css";
 
 /**
  * 活動中の出欠確認。出欠係は決めず、時間中ならログイン中の誰でも使える。
- * 出席予定の人は最初から「来た」。行全体を押して切り替え、来なかった人・予定外の参加者だけ直す。
+ * 出席予定の人を名簿に並べる(チェックは最初は外れている)。行全体を押して「来た」を入れる。予定外の参加者は追加した時点でチェック済み。
  */
 export function AttendanceCheckPage() {
   const { activityId } = useParams<{ activityId: string }>();
