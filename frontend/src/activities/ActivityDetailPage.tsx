@@ -17,9 +17,10 @@ import {
   useRemoveAssignment,
   useSetAttendance,
 } from "../api/hooks";
-import type { AssignmentSlot, AttendanceStatus, Item } from "../api/types";
+import type { AssignmentSlot, AttendanceStatus, Category, Item } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { CategoryIcon, categoryColor } from "../components/CategoryIcon";
 import { ItemsIcon, TasksIcon } from "../components/icons";
 import { DetailHeader } from "../components/DetailHeader";
 import { isTaskOverdue } from "../tasks/overdue";
@@ -255,18 +256,28 @@ export function ActivityDetailPage() {
           </div>
 
           <section className={styles.section}>
-            <h2 className={`${styles.band} ${styles.bandBlue}`}>
+            <h2 className={`${styles.band} ${styles.bandBlue} ${styles.bandWithAction}`}>
               <ItemsIcon className={styles.bandIcon} />
               {t("assignments.readinessTitle")}
-              {unassignedSlots.length > 0 && (
-                <span className={styles.bandBadge}>{t("assignments.unassignedCount", { count: unassignedSlots.length })}</span>
-              )}
+              <span className={styles.bandRight}>
+                {unassignedSlots.length > 0 && (
+                  <span className={styles.bandBadgeInline}>{t("assignments.unassignedCount", { count: unassignedSlots.length })}</span>
+                )}
+                <button
+                  type="button"
+                  className={styles.bandPlus}
+                  aria-label={t("assignments.addItemButton")}
+                  onClick={() => navigate(`/activities/${activity.activity_id}/select-item`)}
+                >
+                  ＋
+                </button>
+              </span>
             </h2>
 
             {addedCountsByCategory.size > 0 && (
               <div className={styles.categoryCounts}>
                 {[...addedCountsByCategory.entries()].map(([cat, count]) => (
-                  <span key={cat} className={styles.categoryCountBadge}>
+                  <span key={cat} className={styles.categoryCountBadge} style={{ color: categoryColor(cat as Category) }}>
                     {t(`categories.${cat}`)} {count}
                   </span>
                 ))}
@@ -282,11 +293,13 @@ export function ActivityDetailPage() {
                   : t("assignments.clubroomNote");
               return (
                 <div key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`} className={styles.row}>
+                  <CategoryIcon category={item?.category ?? "other"} />
                   <div className={styles.rowMain}>
                     <span className={styles.rowTitle}>
                       {name}
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
                     </span>
+                    {item?.maker && <span className={styles.rowSub}>{item.maker}</span>}
                   </div>
                   <span className={styles.who}>{who}</span>
                   {(canManage || slot.assignee_id === user.discord_user_id) && (
@@ -311,11 +324,13 @@ export function ActivityDetailPage() {
               const name = item ? item.name : (slot.custom_name ?? "");
               return (
                 <div key={slot.item_id ?? `custom:${slot.custom_name ?? ""}`} className={styles.row}>
+                  <CategoryIcon category={item?.category ?? "other"} />
                   <div className={styles.rowMain}>
                     <span className={styles.rowTitle}>
                       {name}
                       {slot.quantity > 1 && <> {t("items.quantityMultiplier", { count: slot.quantity })}</>}
                     </span>
+                    {item?.maker && <span className={styles.rowSub}>{item.maker}</span>}
                   </div>
                   <Button variant="primary" disabled={addAssignment.isPending} onClick={() => handleClaim(slot)}>
                     {t("assignments.claimButton")}
@@ -324,13 +339,6 @@ export function ActivityDetailPage() {
               );
             })}
 
-            <button
-              type="button"
-              className={styles.addRow}
-              onClick={() => navigate(`/activities/${activity.activity_id}/select-item`)}
-            >
-              ＋ {t("assignments.addItemButton")}
-            </button>
           </section>
 
           <section className={styles.section}>
