@@ -11,13 +11,13 @@ const rsvp = (id: string, status: Attendance["status"]): Attendance => ({
 });
 
 describe("buildCheckRows", () => {
-  it("pre-checks people who said they are attending", () => {
+  it("lists people who said they are attending, unchecked", () => {
     const rows = buildCheckRows(users, [rsvp("a", "attending"), rsvp("b", "absent")], [], new Set(), new Map());
-    expect(rows.map((r) => [r.user.discord_user_id, r.present])).toEqual([["a", true]]);
+    expect(rows.map((r) => [r.user.discord_user_id, r.present])).toEqual([["a", false]]);
   });
   it("applies overrides and extras", () => {
-    const rows = buildCheckRows(users, [rsvp("a", "attending")], [], new Set(["c"]), new Map([["a", false]]));
-    expect(rows.map((r) => [r.user.discord_user_id, r.present])).toEqual([["a", false], ["c", true]]);
+    const rows = buildCheckRows(users, [rsvp("a", "attending")], [], new Set(["c"]), new Map([["a", true]]));
+    expect(rows.map((r) => [r.user.discord_user_id, r.present])).toEqual([["a", true], ["c", true]]);
   });
   it("uses the saved check instead of RSVPs once saved", () => {
     const saved: AttendanceCheck[] = [{ activity_id: "x", discord_user_id: "b", present: false, checked_by: "a", checked_at: "" }];
