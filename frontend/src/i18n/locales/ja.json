@@ -362,6 +362,8 @@
   },
   "tasks": {
     "title": "タスク一覧",
+    "mineHeading": "自分の担当",
+    "otherHeading": "ほか",
     "tabOpen": "未完了",
     "tabDone": "完了",
     "addButton": "＋ タスクを追加",
