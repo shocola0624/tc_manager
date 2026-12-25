@@ -4,43 +4,36 @@
   padding: 0;
 }
 
+/* 左の帯の色で公開範囲を示す。色と名前の対応は、一覧の上の凡例に1か所だけ置く。 */
 .row {
-  display: flex;
-  gap: var(--space-4);
-  padding: var(--space-5) 0;
+  position: relative;
+  padding: var(--space-5) 0 var(--space-5) var(--space-6);
   border-top: 1px solid var(--line);
 }
 
-/* 状態は丸の見た目で示す(未着手=空・対応中=半分・完了=塗り・期限切れ=橙の枠)。 */
-.circle {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  margin-top: 2px;
-  border-radius: 50%;
-  border: 2px solid var(--warn);
+.row::before {
+  content: "";
+  position: absolute;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: 0;
+  width: 6px;
+  border-radius: 3px;
 }
 
-.circle_todo {
-  border-color: var(--muted);
+.row_member::before {
+  background: var(--role-member);
 }
 
-.circle_doing {
-  border-color: var(--accent);
-  background: linear-gradient(90deg, var(--accent) 50%, transparent 50%);
+.row_officer::before {
+  background: var(--role-officer);
 }
 
-.circle_done {
-  border-color: var(--positive);
-  background: var(--positive);
-}
-
-.circleOverdue {
-  border-color: var(--warn);
+.row_admin::before {
+  background: var(--role-admin);
 }
 
 .main {
-  flex: 1;
   min-width: 0;
 }
 
@@ -76,7 +69,7 @@
   color: var(--muted);
 }
 
-.metaOverdue {
+.dueOverdue {
   color: var(--warn);
   font-weight: 600;
 }
@@ -137,4 +130,72 @@
   margin: var(--space-6) 0 0;
   color: var(--muted);
   font-size: 16px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-button);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.legendItem_officer {
+  background: var(--role-officer);
+}
+
+.legendItem_admin {
+  background: var(--role-admin);
+}
+
+.heading {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--muted-bg);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.headingMine {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.otherCount {
+  color: var(--muted);
+}
+
+.groupList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.groupList .row:first-child {
+  border-top: none;
+}
+
+/* 凡例と並んでも「未完了」が折り返さないようにする(共通の切り替え部品はこの画面だけ詰める)。 */
+.toolbar button {
+  padding: 0 var(--space-5);
+  white-space: nowrap;
 }
