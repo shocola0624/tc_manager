@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { CartIcon, CheckIcon, BookmarkIcon } from "../components/icons";
 import { useCreateBudgetItem, useSaveShoppingPreset, useShoppingPresets } from "../api/hooks";
 import { NEW_ACTIVITY, loadStaged, newStagedId, saveStaged } from "../activities/stagedDraft";
 import { useAuth } from "../auth/AuthProvider";
@@ -16,12 +17,14 @@ interface CustomEntry {
   unitPrice: number;
   quantity: number;
   saveAsPreset: boolean;
+  purchased: boolean;
 }
 
-const EMPTY_CUSTOM: CustomEntry = { label: "", unitPrice: 0, quantity: 1, saveAsPreset: false };
+const EMPTY_CUSTOM: CustomEntry = { label: "", unitPrice: 0, quantity: 1, saveAsPreset: false, purchased: false };
 
 /**
- * 買い物の追加ページ。定番は個数だけ選んで追加し、定番にない物はその場で記入する。
+ * 買い物の追加ページ。お気に入りは個数だけ選んで追加し、ほかの物はその場で記入する。
+ * 購入済みかどうかは品目ごとに選ぶ(個数が1以上の品目の丸いボタン)。
  * 予算と買い物は1つの記録(budget_items)なので、ここで入れれば予算の合計にも入る。
  */
 export function ShoppingAddPage() {
@@ -36,8 +39,8 @@ export function ShoppingAddPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [custom, setCustom] = useState<CustomEntry | null>(null);
   const [error, setError] = useState(false);
-  // すでに買った物を記録するとき(予算には入り、買い物リストでは「買った」になる)
-  const [alreadyBought, setAlreadyBought] = useState(false);
+  // すでに買った品目(予算には入り、買い物リストでは「買った」になる)。品目ごとに選ぶ
+  const [bought, setBought] = useState<Record<string, boolean>>({});
 
   const presets = useMemo(
     () => (presetsQuery.data?.data ?? []).filter((p) => p.is_active),
@@ -58,6 +61,8 @@ export function ShoppingAddPage() {
 
   function setCount(presetId: string, value: number) {
     setCounts((prev) => ({ ...prev, [presetId]: Math.max(0, value) }));
+    // 個数を0に戻したら、購入済みの選択も外す
+    if (value <= 0) setBought((prev) => ({ ...prev, [presetId]: false }));
   }
 
   async function handleSubmit() {
@@ -65,20 +70,20 @@ export function ShoppingAddPage() {
     if (isNew) {
       // 活動日の保存前: 下書きに足しておき、保存と同時に作る
       const staged = loadStaged(user!.discord_user_id);
-      const add = (label: string, unitPrice: number, quantity: number) =>
+      const add = (label: string, unitPrice: number, quantity: number, purchased: boolean) =>
         staged.shopping.push({
           id: newStagedId(),
           label,
           unitPrice,
           quantity,
-          purchased: alreadyBought,
+          purchased: purchased,
           assigneeId: user!.discord_user_id,
         });
       for (const p of presets) {
         const quantity = counts[p.preset_id] ?? 0;
-        if (quantity > 0) add(p.label, p.unit_price_jpy, quantity);
+        if (quantity > 0) add(p.label, p.unit_price_jpy, quantity, bought[p.preset_id] ?? false);
       }
-      if (custom && customValid) add(custom.label.trim(), custom.unitPrice, custom.quantity);
+      if (custom && customValid) add(custom.label.trim(), custom.unitPrice, custom.quantity, custom.purchased);
       saveStaged(user!.discord_user_id, staged);
       navigate(backTo, { replace: true });
       return;
@@ -93,7 +98,7 @@ export function ShoppingAddPage() {
             unit_price_jpy: p.unit_price_jpy,
             quantity,
             assignee_id: user!.discord_user_id,
-            purchased: alreadyBought,
+            purchased: bought[p.preset_id] ?? false,
           });
         }
       }
@@ -104,7 +109,7 @@ export function ShoppingAddPage() {
           unit_price_jpy: custom.unitPrice,
           quantity: custom.quantity,
           assignee_id: user!.discord_user_id,
-          purchased: alreadyBought,
+          purchased: custom.purchased,
         });
         if (custom.saveAsPreset && canSavePreset) {
           await savePreset.mutateAsync({
@@ -126,12 +131,28 @@ export function ShoppingAddPage() {
         <ul className={styles.list}>
           {presets.map((p) => {
             const value = counts[p.preset_id] ?? 0;
+            const isBought = value > 0 && (bought[p.preset_id] ?? false);
             return (
               <li key={p.preset_id} className={styles.row}>
                 <div className={styles.main}>
                   <span className={styles.name}>{p.label}</span>
                   <span className={styles.price}>@¥{p.unit_price_jpy.toLocaleString("ja-JP")}</span>
                 </div>
+                <button
+                  type="button"
+                  className={`${styles.boughtButton} ${isBought ? styles.boughtOn : ""}`}
+                  disabled={value <= 0}
+                  aria-pressed={isBought}
+                  aria-label={t("shopping.alreadyBought")}
+                  onClick={() => setBought((prev) => ({ ...prev, [p.preset_id]: !isBought }))}
+                >
+                  <CartIcon className={styles.boughtIcon} />
+                  {isBought && (
+                    <span className={styles.boughtBadge}>
+                      <CheckIcon className={styles.boughtBadgeIcon} />
+                    </span>
+                  )}
+                </button>
                 <div className={styles.stepper}>
                   <button
                     type="button"
@@ -186,26 +207,33 @@ export function ShoppingAddPage() {
                 ariaLabel={t("shopping.quantityField")}
               />
             </div>
+            <button
+              type="button"
+              className={`${styles.toggleButton} ${custom.purchased ? styles.toggleOn : ""}`}
+              aria-pressed={custom.purchased}
+              onClick={() => setCustom({ ...custom, purchased: !custom.purchased })}
+            >
+              <CartIcon className={styles.toggleIcon} />
+              {t("shopping.alreadyBought")}
+              {custom.purchased && <CheckIcon className={styles.toggleIcon} />}
+            </button>
             {canSavePreset && (
-              <label className={styles.switchRow}>
-                <span>{t("shopping.saveAsPreset")}</span>
-                <input
-                  type="checkbox"
-                  checked={custom.saveAsPreset}
-                  onChange={(e) => setCustom({ ...custom, saveAsPreset: e.target.checked })}
-                />
-              </label>
+              <button
+                type="button"
+                className={`${styles.toggleButton} ${custom.saveAsPreset ? styles.toggleOn : ""}`}
+                aria-pressed={custom.saveAsPreset}
+                onClick={() => setCustom({ ...custom, saveAsPreset: !custom.saveAsPreset })}
+              >
+                <BookmarkIcon className={styles.toggleIcon} />
+                {t("shopping.saveAsPreset")}
+                {custom.saveAsPreset && <CheckIcon className={styles.toggleIcon} />}
+              </button>
             )}
             <Button variant="secondary" onClick={() => setCustom(null)}>
               {t("shopping.customBack")}
             </Button>
           </section>
         )}
-
-        <label className={styles.switchRow}>
-          <span>{t("shopping.alreadyBought")}</span>
-          <input type="checkbox" checked={alreadyBought} onChange={(e) => setAlreadyBought(e.target.checked)} />
-        </label>
 
         <div className={styles.footer}>
           {error && <p role="alert">{t("shopping.error")}</p>}
