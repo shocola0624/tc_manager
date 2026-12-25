@@ -26,7 +26,7 @@ async def set_user_active(
     actor: User = Depends(require_role(Role.ADMIN)),
     users_repo: SheetRepository = Depends(get_users_repository),
 ) -> User:
-    """退会(is_active=false)と復帰。幹部(admin)だけ(2026-12-24 オーナー)。
+    """退会(is_active=false)と復帰。幹部(admin)だけ(2026-12-24 決定)。
 
     退会した人は次のアクセスから使えなくなる。履歴は audit_log に残る。
     自分自身は退会できない(幹部がいなくなる事故を防ぐ)。

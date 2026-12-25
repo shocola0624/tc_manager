@@ -18,7 +18,7 @@ from sheets.schemas import Activity, User
 from timeutil import now_iso8601
 
 # 出欠確認(実際に来た人の記録。RSVP とは別)。出欠係は事前に決めず、ログイン中の誰でも
-# 使える。時間の制限は設けない(2026-12-24 オーナー)。保存は全員分の入れ替えで、
+# 使える。時間の制限は設けない(2026-12-24 決定)。保存は全員分の入れ替えで、
 # 同時に確認した場合は後から保存した方が残る(変更前後は audit_log に残る)。
 router = APIRouter(
     prefix="/api/attendance-checks",

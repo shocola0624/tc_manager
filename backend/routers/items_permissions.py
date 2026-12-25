@@ -6,7 +6,7 @@ def can_edit_item(item: Item, user: User) -> bool:
 
     - 自分の持ち物: 本人
     - 他人の持ち物: admin のみ
-    - サークル所有物: 全員(2026-12-24 オーナー)
+    - サークル所有物: 全員(2026-12-24 決定)
     """
     if item.owner_id in (user.discord_user_id, CIRCLE_OWNER_ID):
         return True
