@@ -123,16 +123,6 @@
   min-width: 0;
 }
 
-.entryMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
-}
-
 .totalBadge {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -174,17 +164,6 @@
   font-size: 11px;
   color: var(--muted);
   flex-basis: 100%;
-}
-
-.removeLink {
-  align-self: flex-start;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 12px;
-  padding: 0;
 }
 
 .empty {
@@ -243,29 +222,31 @@
   margin-top: var(--space-2);
 }
 
-/* 個数の横の置き場所ボタン(部室/自宅の切り替え) */
-.qtyRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.storagePill {
-  min-height: 36px;
-  padding: 0 var(--space-4);
+/* 個数の横の置き場所の選択。選択肢を並べ、選んでいる方を塗る */
+.place {
+  display: inline-flex;
+  padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 26px;
   background: var(--surface);
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.storagePillOn {
-  border: 2px solid var(--accent);
-  background: var(--accent-bg);
-  color: var(--accent);
+.placeOption {
+  min-width: 68px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.placeOptionOn {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* 「だれの持ち物?」の段階 */
@@ -308,5 +289,12 @@
 @media (max-width: 1023px) {
   .footerBar {
     bottom: calc(59px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* PCは左の縦ナビ(AppNav の幅)を除いた本文の中央に置く */
+@media (min-width: 1024px) {
+  .footerBar {
+    left: 220px;
   }
 }

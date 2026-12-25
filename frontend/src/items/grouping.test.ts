@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../api/types";
-import { groupItems, groupByOwner, groupKey, groupsByCategory, normalizeText } from "./grouping";
+import { addSections, groupItems, groupByOwner, groupKey, groupsByCategory, normalizeText } from "./grouping";
 
 function item(overrides: Partial<Item>): Item {
   return {
@@ -70,5 +70,17 @@ describe("groupsByCategory", () => {
     );
 
     expect(result.map((entry) => entry.category)).toEqual(["dripper", "server"]);
+  });
+});
+
+describe("addSections", () => {
+  it("記入した品目を、そのカテゴリーの区分に入れる", () => {
+    const groups = groupItems([item({ category: "dripper" }), item({ item_id: "i2", category: "kettle" })]);
+    const result = addSections(groups, [{ category: "dripper" as const }, { category: "scale" as const }]);
+    expect(result.map((s) => [s.category, s.entries.length, s.groups.length])).toEqual([
+      ["dripper", 1, 1],
+      ["scale", 1, 0],
+      ["kettle", 0, 1],
+    ]);
   });
 });

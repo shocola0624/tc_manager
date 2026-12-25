@@ -143,6 +143,11 @@
     "filterStorage": "保管場所",
     "filterOwner": "所有者",
     "filterAll": "すべて",
+    "filterButton": "絞り込み",
+    "filterClear": "クリア",
+    "filterApply": "{count}件を表示",
+    "filterRemove": "「{name}」の絞り込みを外す",
+    "newBadge": "新規",
     "formName": "品名",
     "formMaker": "メーカー",
     "formCategory": "カテゴリー",
@@ -183,8 +188,6 @@
     "newItemFormTitle": "新しい品目を記入",
     "draftExistsHint": "同じ品目がすでに登録されています。上のリストから選ぶこともできます。",
     "stackButton": "追加リストに入れる",
-    "pendingNewTitle": "新規に記入した品目",
-    "removeEntry": "取り消す",
     "submitCount": "{count}件を追加"
   },
   "activities": {

@@ -11,15 +11,16 @@ import { useI18n } from "../i18n/useI18n";
 import { CategoryBadge } from "./CategoryBadge";
 import {
   CATEGORIES,
+  addSections,
   categoryColorVar,
   groupItems,
   groupKey,
-  groupsByCategory,
   normalizeText,
 } from "./grouping";
 import styles from "./ItemAddPage.module.css";
 
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
+const PLACES: Storage[] = ["owner", "clubroom"];
 
 interface Selection {
   quantity: number;
@@ -28,6 +29,41 @@ interface Selection {
 
 interface NewEntry extends ItemBulkEntry {
   localId: number;
+  /** 記入欄で「その他」を選んだ品目。置き場所の選択肢に「その他」も並べる */
+  choseOther: boolean;
+}
+
+/** 置き場所を、選択肢を並べて選ぶ。 */
+function PlaceToggle({
+  value,
+  options,
+  onChange,
+}: {
+  value: Storage;
+  options: Storage[];
+  onChange: (storage: Storage) => void;
+}) {
+  const { t } = useI18n();
+  const labels: Record<Storage, string> = {
+    owner: t("items.storageHome"),
+    clubroom: t("items.storageChipClubroom"),
+    other: t("storage.other"),
+  };
+  return (
+    <div className={styles.place} role="group" aria-label={t("items.formStorage")}>
+      {options.map((storage) => (
+        <button
+          key={storage}
+          type="button"
+          className={`${styles.placeOption} ${storage === value ? styles.placeOptionOn : ""}`}
+          aria-pressed={storage === value}
+          onClick={() => onChange(storage)}
+        >
+          {labels[storage]}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -71,9 +107,10 @@ export function ItemAddPage() {
       return true;
     });
   }, [groups, search, categoryFilter]);
+  // 記入した品目は、検索やカテゴリーの絞り込みにかかわらず表示する(追加の対象から見失わないため)
   const sections = useMemo(
-    () => groupsByCategory(visibleGroups),
-    [visibleGroups],
+    () => addSections(visibleGroups, newEntries),
+    [visibleGroups, newEntries],
   );
 
   const trimmedSearch = search.trim();
@@ -117,11 +154,22 @@ export function ItemAddPage() {
     if (!draft) return;
     setNewEntries((prev) => [
       ...prev,
-      { ...draft, name: draft.name.trim(), localId: nextLocalId },
+      {
+        ...draft,
+        name: draft.name.trim(),
+        localId: nextLocalId,
+        choseOther: draft.storage === "other",
+      },
     ]);
     setNextLocalId((n) => n + 1);
     setDraft(null);
     setSearch("");
+  }
+
+  function updateEntry(localId: number, patch: Partial<Selection>) {
+    setNewEntries((prev) =>
+      prev.map((e) => (e.localId === localId ? { ...e, ...patch } : e)),
+    );
   }
 
   const totalCount = selected.size + newEntries.length;
@@ -221,47 +269,11 @@ export function ItemAddPage() {
             ))}
           </div>
 
-          {newEntries.length > 0 && (
-            <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                {t("items.pendingNewTitle")}
-              </h2>
-              <ul className={styles.entryList}>
-                {newEntries.map((entry) => (
-                  <li key={entry.localId} className={styles.entryRow}>
-                    <div className={styles.entryMain}>
-                      <span className={styles.entryName}>
-                        {entry.name}
-                        {entry.maker && <>（{entry.maker}）</>}
-                      </span>
-                      <span className={styles.entryMeta}>
-                        <CategoryBadge category={entry.category} />{" "}
-                        {t(`storage.${entry.storage}`)} ·{" "}
-                        {t("items.quantityCount", { count: entry.quantity })}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.removeLink}
-                      onClick={() =>
-                        setNewEntries((prev) =>
-                          prev.filter((e) => e.localId !== entry.localId),
-                        )
-                      }
-                    >
-                      {t("items.removeEntry")}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           {sections.length === 0 && draft === null && !canOfferNew && (
             <p className={styles.empty}>{t("items.catalogEmpty")}</p>
           )}
 
-          {sections.map(({ category, groups: categoryGroups }) => (
+          {sections.map(({ category, entries, groups: categoryGroups }) => (
             <section
               key={category}
               className={styles.section}
@@ -273,6 +285,51 @@ export function ItemAddPage() {
                 <CategoryBadge category={category} />
               </h2>
               <ul className={styles.entryList}>
+                {entries.map((entry) => (
+                  <li
+                    key={`new-${entry.localId}`}
+                    className={`${styles.entryRow} ${styles.entrySelected}`}
+                  >
+                    <label className={styles.entryMain}>
+                      <span className={styles.entryTop}>
+                        <input
+                          type="checkbox"
+                          checked
+                          onChange={() =>
+                            setNewEntries((prev) =>
+                              prev.filter((e) => e.localId !== entry.localId),
+                            )
+                          }
+                        />
+                        <span className={styles.entryName}>
+                          {entry.name}
+                          {entry.maker && <>（{entry.maker}）</>}
+                        </span>
+                        <span className={styles.totalBadge}>
+                          {t("items.newBadge")}
+                        </span>
+                      </span>
+                    </label>
+                    <div className={styles.selectionControls}>
+                      <div className={styles.qtyRow}>
+                        <QuantityStepper
+                          value={entry.quantity}
+                          onChange={(quantity) =>
+                            updateEntry(entry.localId, { quantity })
+                          }
+                          ariaLabel={t("items.formQuantity")}
+                        />
+                        <PlaceToggle
+                          value={entry.storage}
+                          options={entry.choseOther ? [...PLACES, "other"] : PLACES}
+                          onChange={(storage) =>
+                            updateEntry(entry.localId, { storage })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </li>
+                ))}
                 {categoryGroups.map((group) => {
                   const selection = selected.get(group.key);
                   return (
@@ -306,23 +363,13 @@ export function ItemAddPage() {
                               }
                               ariaLabel={t("items.formQuantity")}
                             />
-                            <button
-                              type="button"
-                              className={`${styles.storagePill} ${selection.storage === "clubroom" ? styles.storagePillOn : ""}`}
-                              aria-pressed={selection.storage === "clubroom"}
-                              onClick={() =>
-                                updateSelection(group.key, {
-                                  storage:
-                                    selection.storage === "clubroom"
-                                      ? "owner"
-                                      : "clubroom",
-                                })
+                            <PlaceToggle
+                              value={selection.storage}
+                              options={PLACES}
+                              onChange={(storage) =>
+                                updateSelection(group.key, { storage })
                               }
-                            >
-                              {selection.storage === "clubroom"
-                                ? t("items.storageChipClubroom")
-                                : t("items.storageHome")}
-                            </button>
+                            />
                           </div>
                         </div>
                       )}
