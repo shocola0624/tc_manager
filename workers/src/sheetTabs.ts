@@ -23,7 +23,7 @@ const labels = (map: Record<string, string>) => (v: unknown): string => map[text
 // 画面(frontend の ja.json)と同じ呼び方に揃える。
 const ROLE = labels({ admin: "幹部", officer: "運営チーム", member: "部員" });
 const CATEGORY = labels({
-  dripper: "ドリッパー", grinder: "グラインダー", scale: "スケール", kettle: "ケトル", pot: "ポット",
+  dripper: "ドリッパー", grinder: "グラインダー", scale: "スケール", kettle: "電気ケトル", pot: "ドリップポット",
   scoop: "スクープ", thermometer: "温度計", server: "サーバー", other: "その他",
 });
 const STORAGE = labels({ clubroom: "部室保管", owner: "個人保管", other: "その他" });
