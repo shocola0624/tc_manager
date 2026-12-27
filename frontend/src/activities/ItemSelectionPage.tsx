@@ -9,6 +9,7 @@ import {
 } from "../api/hooks";
 import type { Category, ItemCandidate } from "../api/types";
 import { Button } from "../components/Button";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { DetailHeader } from "../components/DetailHeader";
 import type { Translate } from "../i18n/t";
 import { QuantityStepper } from "../components/QuantityStepper";
@@ -311,10 +312,9 @@ export function ItemSelectionPage() {
                 key={c}
                 type="button"
                 className={`${styles.chip} ${category === c ? styles.chipActive : ""}`}
-                style={{ "--cat-color": categoryColorVar(c) } as CSSProperties}
                 onClick={() => setCategory(c)}
               >
-                <span className={styles.chipDot} aria-hidden="true" />
+                <CategoryIcon category={c} small />
                 {t(`categories.${c}`)}
               </button>
             ))}

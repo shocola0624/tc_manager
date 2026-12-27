@@ -96,13 +96,6 @@
   color: var(--accent);
 }
 
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--cat-color);
-}
-
 .footer {
   display: flex;
   justify-content: space-between;

@@ -49,14 +49,8 @@
   cursor: pointer;
 }
 
-.chipDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cat-color);
-}
-
 .chipActive {
+  --icon-color: #ffffff;
   background: var(--ink);
   border-color: var(--ink);
   color: #ffffff;

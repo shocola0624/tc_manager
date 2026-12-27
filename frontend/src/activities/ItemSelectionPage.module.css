@@ -60,6 +60,9 @@
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: transparent;
@@ -71,6 +74,7 @@
 }
 
 .chipActive {
+  --icon-color: #ffffff;
   background: var(--ink);
   border-color: var(--ink);
   color: #ffffff;
@@ -240,15 +244,6 @@
   padding: var(--space-2) var(--space-3);
   font-size: 13px;
   color: var(--ink);
-}
-
-.chipDot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--cat-color);
 }
 
 .categorySection {

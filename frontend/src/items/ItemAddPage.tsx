@@ -5,6 +5,7 @@ import { CIRCLE_OWNER_ID } from "../api/types";
 import type { Category, ItemBulkEntry, Storage } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { DetailHeader } from "../components/DetailHeader";
 import { QuantityStepper } from "../components/QuantityStepper";
 import { useI18n } from "../i18n/useI18n";
@@ -260,10 +261,9 @@ export function ItemAddPage() {
                 key={c}
                 type="button"
                 className={`${styles.chip} ${categoryFilter === c ? styles.chipActive : ""}`}
-                style={{ "--cat-color": categoryColorVar(c) } as CSSProperties}
                 onClick={() => setCategoryFilter(c)}
               >
-                <span className={styles.chipDot} aria-hidden="true" />
+                <CategoryIcon category={c} small />
                 {t(`categories.${c}`)}
               </button>
             ))}
