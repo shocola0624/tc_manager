@@ -60,11 +60,14 @@
   }
 }
 
-/* タスクの公開範囲の色。期限切れの --warn(橙)と重ならない色相にする。 */
+/* ロールの色。メンバー一覧の印と同じ青の濃淡(幹部=濃い青、運営チーム=薄い青)にそろえる。
+   運営チームの薄い青は細い帯では見えにくいので、帯だけ少し濃い --role-officer を使う。 */
 :root {
   --role-member: #b9bfc8;
-  --role-officer: #00787c;
-  --role-admin: #7e3fae;
+  --role-officer: #8fb2e6;
+  --role-officer-bg: var(--accent-bg);
+  --role-officer-ink: var(--accent);
+  --role-admin: var(--accent);
 }
 
 /* カテゴリー色。持ち物の種類を一目で見分けるための固定パレット(コード値 -> 色)。
