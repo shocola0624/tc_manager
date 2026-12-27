@@ -21,7 +21,7 @@ import type { AssignmentSlot, AttendanceStatus, Category, Item } from "../api/ty
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { CategoryIcon, categoryColor } from "../components/CategoryIcon";
-import { ItemsIcon, TasksIcon } from "../components/icons";
+import { ItemsIcon, PlusIcon, TasksIcon } from "../components/icons";
 import { DetailHeader } from "../components/DetailHeader";
 import { isTaskOverdue } from "../tasks/overdue";
 import { useI18n } from "../i18n/useI18n";
@@ -269,7 +269,7 @@ export function ActivityDetailPage() {
                   aria-label={t("assignments.addItemButton")}
                   onClick={() => navigate(`/activities/${activity.activity_id}/select-item`)}
                 >
-                  ＋
+                  <PlusIcon className={styles.bandPlusIcon} />
                 </button>
               </span>
             </h2>

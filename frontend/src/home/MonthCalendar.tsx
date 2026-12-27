@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Activity, AttendanceStatus } from "../api/types";
 import { addMonths, dateKey, type MonthCursor } from "../calendar/monthGrid";
 import { isUpcoming } from "../activities/dateTime";
+import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 import { useI18n } from "../i18n/useI18n";
 import { groupActivitiesByDate, monthRows, statusOf } from "./homeModel";
 import styles from "./MonthCalendar.module.css";
@@ -39,10 +40,10 @@ export function MonthCalendar({ activities, statusByActivity }: MonthCalendarPro
         <h2 className={styles.month}>{t("home.monthLabel", { year: cursor.year, month: cursor.month + 1 })}</h2>
         <div className={styles.nav}>
           <button type="button" className={styles.navButton} aria-label={t("calendar.prevMonth")} onClick={() => setCursor(addMonths(cursor, -1))}>
-            ‹
+            <ChevronLeftIcon className={styles.navIcon} />
           </button>
           <button type="button" className={styles.navButton} aria-label={t("calendar.nextMonth")} onClick={() => setCursor(addMonths(cursor, 1))}>
-            ›
+            <ChevronRightIcon className={styles.navIcon} />
           </button>
         </div>
       </div>
