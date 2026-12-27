@@ -20,11 +20,11 @@ _CATEGORY_ORDER = [
     Category.DRIPPER,
     Category.GRINDER,
     Category.SCALE,
-    Category.KETTLE,
-    Category.POT,
-    Category.SCOOP,
-    Category.THERMOMETER,
     Category.SERVER,
+    Category.POT,
+    Category.KETTLE,
+    Category.THERMOMETER,
+    Category.SCOOP,
     Category.OTHER,
 ]
 

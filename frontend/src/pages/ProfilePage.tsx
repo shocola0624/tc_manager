@@ -8,19 +8,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { useI18n } from "../i18n/useI18n";
+import { CATEGORIES } from "../items/grouping";
 import styles from "./ProfilePage.module.css";
-
-const CATEGORIES: Category[] = [
-  "dripper",
-  "grinder",
-  "scale",
-  "kettle",
-  "pot",
-  "scoop",
-  "thermometer",
-  "server",
-  "other",
-];
 
 /** 自分のアカウント情報を表示・編集する画面(ヘッダーのアバターメニューから遷移)。 */
 export function ProfilePage() {

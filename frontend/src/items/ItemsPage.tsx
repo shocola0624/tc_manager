@@ -11,7 +11,7 @@ import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import { filterItems, NO_FILTERS, type ItemFilters } from "./filtering";
-import { groupByOwner, groupItems } from "./grouping";
+import { groupByOwner, groupItems, sortByCategory } from "./grouping";
 import { ItemFilterBar } from "./ItemFilterBar";
 import styles from "./ItemsPage.module.css";
 import { canEditItem } from "./permissions";
@@ -55,7 +55,7 @@ export function ItemsPage() {
     return [...byOwner.entries()]
       .map(([ownerId, items]) => ({
         ownerId,
-        items: [...items].sort((a, b) => a.name.localeCompare(b.name, "ja")),
+        items: sortByCategory(items),
         total: items.reduce((sum, item) => sum + item.quantity, 0),
       }))
       .sort(
