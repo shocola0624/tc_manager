@@ -95,5 +95,11 @@ describe("sortByCategory", () => {
       { ...base, item_id: "4", name: "A", category: "dripper" as const },
     ];
     expect(sortByCategory(items).map((i) => i.item_id)).toEqual(["4", "2", "3", "1"]);
+    expect(groupItems(items).map((g) => [g.category, g.name])).toEqual([
+      ["dripper", "A"],
+      ["dripper", "B"],
+      ["server", "A"],
+      ["scoop", "A"],
+    ]);
   });
 });
