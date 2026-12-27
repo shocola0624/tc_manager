@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Storage } from "../api/types";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { useI18n } from "../i18n/useI18n";
 import { NO_FILTERS, type ItemFilters } from "./filtering";
-import { CATEGORIES, categoryColorVar } from "./grouping";
+import { CATEGORIES } from "./grouping";
 import styles from "./ItemFilterBar.module.css";
 
 const STORAGES: Storage[] = ["clubroom", "owner", "other"];
@@ -10,7 +11,7 @@ const STORAGES: Storage[] = ["clubroom", "owner", "other"];
 interface Option<T extends string> {
   value: T;
   label: string;
-  color?: string;
+  icon?: ReactNode;
 }
 
 function OptionGroup<T extends string>({
@@ -33,11 +34,10 @@ function OptionGroup<T extends string>({
             key={option.value}
             type="button"
             className={`${styles.option} ${option.value === value ? styles.optionOn : ""}`}
-            style={option.color ? ({ "--cat-color": option.color } as CSSProperties) : undefined}
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
           >
-            {option.color && <span className={styles.dot} aria-hidden="true" />}
+            {option.icon}
             {option.label}
           </button>
         ))}
@@ -117,7 +117,7 @@ export function ItemFilterBar({ filters, onChange, ownerOptions, countFor }: Ite
                   ...CATEGORIES.map((c) => ({
                     value: c,
                     label: t(`categories.${c}`),
-                    color: categoryColorVar(c),
+                    icon: <CategoryIcon category={c} small />,
                   })),
                 ]}
               />

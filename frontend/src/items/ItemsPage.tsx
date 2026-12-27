@@ -1,16 +1,17 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useItems } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { PageHeader } from "../components/PageHeader";
 import { Segmented } from "../components/Segmented";
 import { InvalidRowsWarning } from "../components/InvalidRowsWarning";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import { filterItems, NO_FILTERS, type ItemFilters } from "./filtering";
-import { categoryColorVar, groupByOwner, groupItems } from "./grouping";
+import { groupByOwner, groupItems } from "./grouping";
 import { ItemFilterBar } from "./ItemFilterBar";
 import styles from "./ItemsPage.module.css";
 import { canEditItem } from "./permissions";
@@ -145,9 +146,8 @@ export function ItemsPage() {
                     <li
                       key={item.item_id}
                       className={styles.row}
-                      style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
                     >
-                      <span className={styles.dot} aria-hidden="true" />
+                      <CategoryIcon category={item.category} />
                       <div className={styles.main}>
                         <div className={styles.name}>
                           {item.name}
@@ -176,10 +176,12 @@ export function ItemsPage() {
             {itemGroups.map((group) => (
               <section key={group.key}>
                 <div className={styles.groupHeader}>
-                  <h2 className={styles.groupTitle}>
-                    {group.name}
-                    {group.maker && <>（{group.maker}）</>}{" "}
-                    <span className={styles.groupDot} style={{ background: categoryColorVar(group.category) }} aria-hidden="true" />
+                  <h2 className={`${styles.groupTitle} ${styles.groupTitleWithIcon}`}>
+                    <CategoryIcon category={group.category} />
+                    <span>
+                      {group.name}
+                      {group.maker && <>（{group.maker}）</>}
+                    </span>
                   </h2>
                   <span className={styles.groupCount}>{t("items.totalCount", { count: group.total })}</span>
                 </div>
@@ -188,9 +190,7 @@ export function ItemsPage() {
                     <li
                       key={item.item_id}
                       className={styles.row}
-                      style={{ "--cat-color": categoryColorVar(item.category) } as CSSProperties}
                     >
-                      <span className={styles.dot} aria-hidden="true" />
                       <div className={styles.main}>
                         <div className={styles.name}>
                           <span className={ownerTagClass(item.owner_id)}>{ownerLabel(item.owner_id)}</span>
