@@ -22,15 +22,25 @@
 }
 
 .navButton {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 26px;
-  line-height: 1;
   cursor: pointer;
+}
+
+.navIcon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
 }
 
 .weekdays,

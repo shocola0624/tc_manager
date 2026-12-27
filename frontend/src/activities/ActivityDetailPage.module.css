@@ -399,15 +399,24 @@
 }
 
 .bandPlus {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 22px;
   background: var(--accent);
   color: #fff;
-  font-size: 26px;
-  line-height: 1;
   touch-action: manipulation;
+}
+
+.bandPlusIcon {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
 
 .categoryCounts {

@@ -173,25 +173,35 @@
   font-size: 13px;
 }
 
+/* 押せる範囲は44px四方、見た目は34×18px(::before)。左右の負の余白で、見た目の端を行の端にそろえる */
 .switch {
   position: relative;
-  width: 34px;
-  height: 18px;
-  border-radius: var(--radius-pill);
-  background: var(--line);
-  border: none;
-  cursor: pointer;
   flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 -5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
 }
 
-.switchOn {
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 13px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.switchOn::before {
   background: var(--accent);
 }
 
 .switchKnob {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 15px;
+  left: 7px;
   width: 14px;
   height: 14px;
   border-radius: 50%;

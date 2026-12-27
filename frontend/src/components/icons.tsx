@@ -235,3 +235,30 @@ export function BookmarkIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** 追加(+)アイコン。文字の「＋」と違い、フォントによって位置が変わらない。 */
+export function PlusIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...lineProps} {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+/** 左向きの矢印(前へ)アイコン。 */
+export function ChevronLeftIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...lineProps} {...props}>
+      <path d="M14.75 6l-5.5 6 5.5 6" />
+    </svg>
+  );
+}
+
+/** 右向きの矢印(次へ)アイコン。 */
+export function ChevronRightIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...lineProps} {...props}>
+      <path d="M9.25 6l5.5 6-5.5 6" />
+    </svg>
+  );
+}
