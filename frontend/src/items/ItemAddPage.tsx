@@ -263,7 +263,7 @@ export function ItemAddPage() {
                 className={`${styles.chip} ${categoryFilter === c ? styles.chipActive : ""}`}
                 onClick={() => setCategoryFilter(c)}
               >
-                <CategoryIcon category={c} small />
+                <CategoryIcon category={c} size="small" />
                 {t(`categories.${c}`)}
               </button>
             ))}

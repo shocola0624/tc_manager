@@ -314,7 +314,7 @@ export function ItemSelectionPage() {
                 className={`${styles.chip} ${category === c ? styles.chipActive : ""}`}
                 onClick={() => setCategory(c)}
               >
-                <CategoryIcon category={c} small />
+                <CategoryIcon category={c} size="small" />
                 {t(`categories.${c}`)}
               </button>
             ))}

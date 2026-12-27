@@ -117,7 +117,7 @@ export function ItemFilterBar({ filters, onChange, ownerOptions, countFor }: Ite
                   ...CATEGORIES.map((c) => ({
                     value: c,
                     label: t(`categories.${c}`),
-                    icon: <CategoryIcon category={c} small />,
+                    icon: <CategoryIcon category={c} size="small" />,
                   })),
                 ]}
               />
