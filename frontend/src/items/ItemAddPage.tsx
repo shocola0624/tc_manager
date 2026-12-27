@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCreateItemsBulk, useItems } from "../api/hooks";
 import { CIRCLE_OWNER_ID } from "../api/types";
 import type { Category, ItemBulkEntry, Storage } from "../api/types";
@@ -77,6 +77,9 @@ export function ItemAddPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // プロフィールから来たときは自分の持ち物と決まっているので、所有者を聞かず、終わったらプロフィールへ戻る
+  const fromProfile = params.get("from") === "profile";
   const itemsQuery = useItems();
   const createBulk = useCreateItemsBulk();
 
@@ -86,7 +89,7 @@ export function ItemAddPage() {
   const [newEntries, setNewEntries] = useState<NewEntry[]>([]);
   const [draft, setDraft] = useState<ItemBulkEntry | null>(null);
   // 最初に、サークル/自分のどちらの持ち物かを聞く
-  const [ownerChoice, setOwnerChoice] = useState<"mine" | "circle" | null>(null);
+  const [ownerChoice, setOwnerChoice] = useState<"mine" | "circle" | null>(fromProfile ? "mine" : null);
   const [nextLocalId, setNextLocalId] = useState(1);
 
   // サークルの持ち物は部室にあるので、保管場所の既定は「部室」にする(「持ち主」のままだと、活動の器具選択で隠れる)
@@ -203,7 +206,7 @@ export function ItemAddPage() {
         items: [...fromCatalog, ...fromNew],
         owner_id: asCircle ? CIRCLE_OWNER_ID : undefined,
       },
-      { onSuccess: () => navigate("/items") },
+      { onSuccess: () => (fromProfile ? navigate("/profile", { replace: true }) : navigate("/items")) },
     );
   }
 
@@ -233,7 +236,7 @@ export function ItemAddPage() {
 
   return (
     <>
-      <DetailHeader label={t("items.addPageTitle")} fallbackTo="/items" />
+      <DetailHeader label={t("items.addPageTitle")} fallbackTo={fromProfile ? "/profile" : "/items"} />
       <main>
         <div className={styles.stack}>
           <input

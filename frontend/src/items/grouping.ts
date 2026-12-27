@@ -90,6 +90,15 @@ export function sortByCategory(items: readonly Item[]): Item[] {
   return [...items].sort(compareByCategory);
 }
 
+/** 持ち物をカテゴリーごとにまとめる(空のカテゴリーは除く)。並びは sortByCategory と同じ。 */
+export function itemsByCategory(items: readonly Item[]): { category: Category; items: Item[] }[] {
+  const sorted = sortByCategory(items);
+  return CATEGORIES.map((category) => ({
+    category,
+    items: sorted.filter((item) => item.category === category),
+  })).filter((entry) => entry.items.length > 0);
+}
+
 /** グループをカテゴリー順に並べ替えて、カテゴリーごとにまとめる(空のカテゴリーは除く)。 */
 export function groupsByCategory(groups: readonly ItemGroup[]): { category: Category; groups: ItemGroup[] }[] {
   return CATEGORIES.map((category) => ({
