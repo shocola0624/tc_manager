@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useActivities, useCurrentAssignments, useCurrentWindowAttendance, useItems, useTasks } from "../api/hooks";
 import { useAuth } from "../auth/AuthProvider";
 import { MembersIcon } from "../components/icons";
-import { ActivityList } from "../home/ActivityList";
+import { ActivityList, type Gear } from "../home/ActivityList";
 import { myOpenTasks, myStatusByActivity, upcomingActivities } from "../home/homeModel";
 import { MonthCalendar } from "../home/MonthCalendar";
 import { MyTasks } from "../home/MyTasks";
@@ -31,16 +31,19 @@ export function HomePage() {
     [attendanceQuery.data, user],
   );
 
-  // 自分に割り当てられた持ち物の名前を活動ごとにまとめる(活動の欄に「持ち物」として出す)
+  // 自分に割り当てられた持ち物を活動ごとにまとめる(活動の欄にアイコンと名前で出す)
   const myGearByActivity = useMemo(() => {
-    const byActivity = new Map<string, string[]>();
+    const byActivity = new Map<string, Gear[]>();
     if (!user) return byActivity;
-    const itemName = new Map((itemsQuery.data?.data ?? []).map((item) => [item.item_id, item.name]));
+    const itemById = new Map((itemsQuery.data?.data ?? []).map((item) => [item.item_id, item]));
     for (const slot of assignmentsQuery.data ?? []) {
       if (slot.assignee_id !== user.discord_user_id) continue;
-      const name = slot.item_id ? itemName.get(slot.item_id) : slot.custom_name;
+      const item = slot.item_id ? itemById.get(slot.item_id) : undefined;
+      // 一覧にない名前で割り当てた器具は「その他」にする
+      const name = slot.item_id ? item?.name : slot.custom_name;
       if (!name) continue;
-      byActivity.set(slot.activity_id, [...(byActivity.get(slot.activity_id) ?? []), name]);
+      const gear: Gear = { name, category: item?.category ?? "other" };
+      byActivity.set(slot.activity_id, [...(byActivity.get(slot.activity_id) ?? []), gear]);
     }
     return byActivity;
   }, [assignmentsQuery.data, itemsQuery.data, user]);

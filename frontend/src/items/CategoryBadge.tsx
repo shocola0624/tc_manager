@@ -10,7 +10,7 @@ export function CategoryBadge({ category }: { category: Category }) {
   const { t } = useI18n();
   return (
     <span className={styles.badge} style={{ "--cat-color": categoryColorVar(category) } as CSSProperties}>
-      <CategoryIcon category={category} small />
+      <CategoryIcon category={category} size="small" />
       {t(`categories.${category}`)}
     </span>
   );

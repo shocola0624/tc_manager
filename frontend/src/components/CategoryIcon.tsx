@@ -25,19 +25,24 @@ export function categoryColor(category: Category): string {
   return `var(--cat-${category in PATHS ? category : "other"})`;
 }
 
-/**
- * カテゴリのアイコン。既定は行の左に置く 40px の角丸の四角、small はチップや札の中の
- * 18px(背景なし)。small の色は、囲む側が --icon-color を指定すれば置き換わる。
- */
-export function CategoryIcon({ category, small = false }: { category: Category; small?: boolean }) {
+/** box は枠、icon は絵の大きさ。small だけ背景を付けず、色は囲む側の --icon-color で置き換えられる。 */
+const SIZES = {
+  row: { box: 40, icon: 24 }, // 行の左
+  chip: { box: 24, icon: 22 }, // 横に並べる持ち物
+  small: { box: 18, icon: 18 }, // 絞り込みのチップや札の中
+};
+
+/** カテゴリのアイコン。 */
+export function CategoryIcon({ category, size = "row" }: { category: Category; size?: keyof typeof SIZES }) {
   const key = category in PATHS ? category : "other";
-  const size = small ? 18 : 24;
+  const { box, icon } = SIZES[size];
+  const small = size === "small";
   return (
     <span
       aria-hidden="true"
       style={{
-        width: small ? size : 40,
-        height: small ? size : 40,
+        width: box,
+        height: box,
         flex: "none",
         borderRadius: 10,
         display: "inline-flex",
@@ -49,8 +54,8 @@ export function CategoryIcon({ category, small = false }: { category: Category; 
     >
       <svg
         viewBox="0 0 24 24"
-        width={size}
-        height={size}
+        width={icon}
+        height={icon}
         fill="none"
         stroke="currentColor"
         strokeWidth={key === "other" ? 2.6 : 1.6}

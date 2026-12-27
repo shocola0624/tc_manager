@@ -250,7 +250,6 @@
   "home": {
     "monthLabel": "{year}年{month}月",
     "activitiesLabel": "活動",
-    "gearLine": "持ち物: {names}",
     "activitiesMore": "他{count}件",
     "noActivities": "なし",
     "answerAttend": "出席",
