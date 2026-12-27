@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../api/types";
-import { addSections, groupItems, groupByOwner, groupKey, groupsByCategory, normalizeText } from "./grouping";
+import { addSections, groupItems, groupByOwner, groupKey, groupsByCategory, normalizeText, sortByCategory } from "./grouping";
 
 function item(overrides: Partial<Item>): Item {
   return {
@@ -82,5 +82,18 @@ describe("addSections", () => {
       ["scale", 1, 0],
       ["kettle", 0, 1],
     ]);
+  });
+});
+
+describe("sortByCategory", () => {
+  it("カテゴリー順に並べ、同じカテゴリーの中は品名順にする", () => {
+    const base = { owner_id: "u1", maker: "", storage: "owner", note: "", quantity: 1, is_active: true } as const;
+    const items = [
+      { ...base, item_id: "1", name: "A", category: "scoop" as const },
+      { ...base, item_id: "2", name: "B", category: "dripper" as const },
+      { ...base, item_id: "3", name: "A", category: "server" as const },
+      { ...base, item_id: "4", name: "A", category: "dripper" as const },
+    ];
+    expect(sortByCategory(items).map((i) => i.item_id)).toEqual(["4", "2", "3", "1"]);
   });
 });

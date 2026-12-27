@@ -63,18 +63,28 @@ export function groupByOwner(items: readonly Item[]): Map<string, Item[]> {
   return byOwner;
 }
 
-/** カテゴリーの表示順(Category 型の宣言順)。 */
+/** カテゴリーの表示順。backend/discord_bot/confirm_announce.py の告知と同じ順に保つこと。 */
 export const CATEGORIES: readonly Category[] = [
   "dripper",
   "grinder",
   "scale",
-  "kettle",
-  "pot",
-  "scoop",
-  "thermometer",
   "server",
+  "pot",
+  "kettle",
+  "thermometer",
+  "scoop",
   "other",
 ];
+
+/** 持ち物をカテゴリー順に並べる。同じカテゴリーの中は品名、メーカーの順。 */
+export function sortByCategory(items: readonly Item[]): Item[] {
+  return [...items].sort(
+    (a, b) =>
+      CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) ||
+      a.name.localeCompare(b.name, "ja") ||
+      a.maker.localeCompare(b.maker, "ja"),
+  );
+}
 
 /** グループをカテゴリー順に並べ替えて、カテゴリーごとにまとめる(空のカテゴリーは除く)。 */
 export function groupsByCategory(groups: readonly ItemGroup[]): { category: Category; groups: ItemGroup[] }[] {
