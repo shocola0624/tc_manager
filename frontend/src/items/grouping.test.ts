@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../api/types";
-import { addSections, groupItems, groupByOwner, groupKey, groupsByCategory, normalizeText, sortByCategory } from "./grouping";
+import { addSections, groupItems, groupByOwner, groupKey, groupsByCategory, itemsByCategory, normalizeText, sortByCategory } from "./grouping";
 
 function item(overrides: Partial<Item>): Item {
   return {
@@ -101,5 +101,25 @@ describe("sortByCategory", () => {
       ["server", "A"],
       ["scoop", "A"],
     ]);
+  });
+});
+
+describe("itemsByCategory", () => {
+  it("カテゴリーの表示順にまとめ、中は品名順にし、持っていないカテゴリーは出さない", () => {
+    const sections = itemsByCategory([
+      item({ item_id: "i1", name: "計量スプーン", category: "scoop" }),
+      item({ item_id: "i2", name: "V60" }),
+      item({ item_id: "i3", name: "C40", category: "grinder" }),
+      item({ item_id: "i4", name: "Kono" }),
+    ]);
+    expect(sections.map((s) => [s.category, s.items.map((i) => i.item_id)])).toEqual([
+      ["dripper", ["i4", "i2"]],
+      ["grinder", ["i3"]],
+      ["scoop", ["i1"]],
+    ]);
+  });
+
+  it("持ち物がなければ空", () => {
+    expect(itemsByCategory([])).toEqual([]);
   });
 });

@@ -24,6 +24,7 @@ import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { InactivePage } from "./pages/InactivePage";
 import { LoginPage } from "./pages/LoginPage";
+import { ProfileEditPage } from "./pages/ProfileEditPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { TasksPage } from "./tasks/TasksPage";
@@ -82,6 +83,7 @@ export function AppRouter() {
       >
         <Route index element={<HomePage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="profile/edit" element={<ProfileEditPage />} />
         <Route path="members" element={<MembersPage />} />
         <Route path="members/left" element={<LeftMembersPage />} />
         <Route path="members/:userId" element={<MemberProfilePage />} />
