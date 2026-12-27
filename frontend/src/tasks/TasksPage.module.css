@@ -157,7 +157,8 @@
 }
 
 .legendItem_officer {
-  background: var(--role-officer);
+  background: var(--role-officer-bg);
+  color: var(--role-officer-ink);
 }
 
 .legendItem_admin {
@@ -176,8 +177,8 @@
 }
 
 .headingMine {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 .otherCount {
