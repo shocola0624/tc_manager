@@ -165,7 +165,8 @@ ngrok http 8000
 | `PATCH /api/activities/{activity_id}` | 幹部・運営チーム | 活動日の編集 |
 | `DELETE /api/activities/{activity_id}` | 幹部・運営チーム | 活動日の削除 |
 | `POST /api/activities/{activity_id}/announce` | 幹部・運営チーム | Discord へ告知を投稿し、出欠ボタンを付ける(何度でも再投稿できる) |
-| `POST /api/activities/{activity_id}/confirm` | 幹部・運営チーム | 確定情報(器具・予算・タスクなど)を Discord へ投稿 |
+| `GET /api/activities/{activity_id}/confirm-preview` | 幹部・運営チーム | 確定情報として投稿する本文を、送らずに返す |
+| `POST /api/activities/{activity_id}/confirm` | 幹部・運営チーム | 確認した本文を Discord へ投稿(内容が変わっていた場合・2000字を超える場合は投稿しない) |
 | `GET /api/attendance` | 要ログイン | 出欠の一覧 |
 | `GET /api/attendance/current-window` | 要ログイン | ホーム画面向け。上と同じ理由で、`GET /api/attendance` と同じ内容を返す |
 | `PUT /api/attendance/{activity_id}` | 要ログイン(本人の分だけ) | 自分の出欠を登録・更新 |

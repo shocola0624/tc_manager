@@ -13,6 +13,8 @@ from repositories import (
     get_assignments_repository,
     get_budget_items_repository,
     get_items_repository,
+    get_task_assignees_repository,
+    get_tasks_repository,
     get_users_repository,
 )
 from routers.activities import router as activities_router
@@ -45,6 +47,19 @@ ASSIGNMENTS_HEADER = [
     "actor_id",
 ]
 BUDGET_ITEMS_HEADER = ["budget_item_id", "activity_id", "label", "amount_jpy", "is_active"]
+TASKS_HEADER = [
+    "task_id",
+    "title",
+    "due_at",
+    "status",
+    "visibility",
+    "related_activity_id",
+    "is_active",
+    "created_by",
+    "created_at",
+    "updated_at",
+]
+TASK_ASSIGNEES_HEADER = ["task_id", "member_id", "label"]
 
 
 class FakeBotClient:
@@ -82,6 +97,8 @@ def _build_client(
     assignments_repo=None,
     items_repo=None,
     budget_items_repo=None,
+    tasks_repo=None,
+    task_assignees_repo=None,
     fake_client_factory=None,
 ) -> TestClient:
     app = FastAPI()
@@ -104,6 +121,15 @@ def _build_client(
     app.dependency_overrides[get_budget_items_repository] = lambda: (
         budget_items_repo
         or SheetRepository(fake_client_factory("budget_items", header=BUDGET_ITEMS_HEADER, rows=[]), "budget_items")
+    )
+    app.dependency_overrides[get_tasks_repository] = lambda: (
+        tasks_repo or SheetRepository(fake_client_factory("tasks", header=TASKS_HEADER, rows=[]), "tasks")
+    )
+    app.dependency_overrides[get_task_assignees_repository] = lambda: (
+        task_assignees_repo
+        or SheetRepository(
+            fake_client_factory("task_assignees", header=TASK_ASSIGNEES_HEADER, rows=[]), "task_assignees"
+        )
     )
     app.dependency_overrides[get_auth_settings] = lambda: SimpleNamespace(
         discord_announce_channel_id="channel-1",
@@ -137,6 +163,12 @@ def _create_activity(repo, fake_client_factory, **overrides) -> str:
     return client.post("/api/activities", json=payload).json()["activity_id"]
 
 
+def _confirm(client: TestClient, activity_id: str):
+    preview = client.get(f"/api/activities/{activity_id}/confirm-preview")
+    content = preview.json().get("content", "")
+    return client.post(f"/api/activities/{activity_id}/confirm", json={"content": content})
+
+
 def test_officer_can_confirm_activity_and_posts_to_confirm_channel(activities_repo, fake_client_factory):
     activity_id = _create_activity(activities_repo, fake_client_factory)
     users_repo = SheetRepository(
@@ -156,7 +188,7 @@ def test_officer_can_confirm_activity_and_posts_to_confirm_channel(activities_re
         fake_client_factory=fake_client_factory,
     )
 
-    response = client.post(f"/api/activities/{activity_id}/confirm")
+    response = _confirm(client, activity_id)
 
     assert response.status_code == 200
     assert len(bot_client.calls) == 1
@@ -231,7 +263,7 @@ def test_confirm_content_groups_items_by_category_and_lists_ad_hoc_and_budget(
         fake_client_factory=fake_client_factory,
     )
 
-    response = client.post(f"/api/activities/{activity_id}/confirm")
+    response = _confirm(client, activity_id)
 
     assert response.status_code == 200
     content = bot_client.calls[0][1]["content"]
@@ -255,7 +287,7 @@ def test_member_cannot_confirm_activity(activities_repo, fake_client_factory):
         fake_client_factory=fake_client_factory,
     )
 
-    response = client.post(f"/api/activities/{activity_id}/confirm")
+    response = _confirm(client, activity_id)
 
     assert response.status_code == 403
 
@@ -265,7 +297,7 @@ def test_confirm_unknown_activity_returns_404(activities_repo, fake_client_facto
         activities_repo=activities_repo, user=_user(), bot_client=FakeBotClient(), fake_client_factory=fake_client_factory
     )
 
-    response = client.post("/api/activities/does-not-exist/confirm")
+    response = client.post("/api/activities/does-not-exist/confirm", json={"content": ""})
 
     assert response.status_code == 404
 
@@ -279,7 +311,7 @@ def test_confirm_failure_is_reported_as_502(activities_repo, fake_client_factory
         fake_client_factory=fake_client_factory,
     )
 
-    response = client.post(f"/api/activities/{activity_id}/confirm")
+    response = _confirm(client, activity_id)
 
     assert response.status_code == 502
     assert response.json()["error"]["code"] == "discord_announce_failed"
@@ -292,8 +324,107 @@ def test_confirm_can_be_called_repeatedly(activities_repo, fake_client_factory):
         activities_repo=activities_repo, user=_user(), bot_client=bot_client, fake_client_factory=fake_client_factory
     )
 
-    client.post(f"/api/activities/{activity_id}/confirm")
-    response = client.post(f"/api/activities/{activity_id}/confirm")
+    _confirm(client, activity_id)
+    response = _confirm(client, activity_id)
 
     assert response.status_code == 200
     assert len(bot_client.calls) == 2
+
+
+def test_preview_lists_open_member_tasks_and_does_not_post(activities_repo, fake_client_factory):
+    activity_id = _create_activity(activities_repo, fake_client_factory, tasks="")
+    stamp = "2026-01-01T00:00:00+09:00"
+
+    def task(task_id, title, due, status="todo", visibility="member", related=activity_id, active="TRUE"):
+        return [task_id, title, due, status, visibility, related, active, "o1", stamp, stamp]
+
+    tasks_repo = SheetRepository(
+        fake_client_factory(
+            "tasks",
+            header=TASKS_HEADER,
+            rows=[
+                task("t1", "鍵を借りる", ""),
+                task("t2", "豆を発注する", "2026-09-06T23:00:00+09:00"),
+                task("t3", "済んだ作業", "2026-09-01T00:00:00+09:00", status="done"),
+                task("t4", "幹部の作業", "2026-09-01T00:00:00+09:00", visibility="admin"),
+                task("t5", "別の活動の作業", "2026-09-01T00:00:00+09:00", related="other"),
+                task("t6", "消した作業", "2026-09-01T00:00:00+09:00", active="FALSE"),
+            ],
+        ),
+        "tasks",
+    )
+    assignees_repo = SheetRepository(
+        fake_client_factory(
+            "task_assignees",
+            header=TASK_ASSIGNEES_HEADER,
+            rows=[["t2", "o1", ""], ["t1", "", "会計"]],
+        ),
+        "task_assignees",
+    )
+    users_repo = SheetRepository(
+        fake_client_factory(
+            "users",
+            header=USERS_HEADER,
+            rows=[["o1", "みなと", "officer", "TRUE", "ja", stamp]],
+        ),
+        "users",
+    )
+    bot_client = FakeBotClient()
+    client = _build_client(
+        activities_repo=activities_repo,
+        user=_user(),
+        bot_client=bot_client,
+        users_repo=users_repo,
+        tasks_repo=tasks_repo,
+        task_assignees_repo=assignees_repo,
+        fake_client_factory=fake_client_factory,
+    )
+
+    body = client.get(f"/api/activities/{activity_id}/confirm-preview").json()
+
+    assert body["content"].endswith("## 8.タスク\n・豆を発注する 9/6(日) <@o1>\n・鍵を借りる 会計")
+    assert body["names"] == {"o1": "みなと"}
+    assert body["limit"] == 2000
+    assert bot_client.calls == []
+
+
+def test_confirm_does_not_post_when_content_changed(activities_repo, fake_client_factory):
+    activity_id = _create_activity(activities_repo, fake_client_factory)
+    bot_client = FakeBotClient()
+    client = _build_client(
+        activities_repo=activities_repo, user=_user(), bot_client=bot_client, fake_client_factory=fake_client_factory
+    )
+
+    response = client.post(f"/api/activities/{activity_id}/confirm", json={"content": "古い内容"})
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "confirm_content_changed"
+    assert bot_client.calls == []
+
+
+def test_confirm_does_not_post_over_the_discord_limit(activities_repo, fake_client_factory):
+    activity_id = _create_activity(activities_repo, fake_client_factory, description="長" * 2000)
+    bot_client = FakeBotClient()
+    client = _build_client(
+        activities_repo=activities_repo, user=_user(), bot_client=bot_client, fake_client_factory=fake_client_factory
+    )
+
+    response = _confirm(client, activity_id)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "confirm_content_too_long"
+    assert bot_client.calls == []
+
+
+def test_member_cannot_preview(activities_repo, fake_client_factory):
+    activity_id = _create_activity(activities_repo, fake_client_factory)
+    client = _build_client(
+        activities_repo=activities_repo,
+        user=_user(discord_user_id="m1", role=Role.MEMBER),
+        bot_client=FakeBotClient(),
+        fake_client_factory=fake_client_factory,
+    )
+
+    response = client.get(f"/api/activities/{activity_id}/confirm-preview")
+
+    assert response.status_code == 403

@@ -1,0 +1,64 @@
+.count,
+.countOver {
+  margin-left: auto;
+  margin-right: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.countOver {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.notice {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.message {
+  padding: var(--space-2) var(--space-5) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--muted-bg);
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  margin-top: var(--space-5);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.subheading {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
+/* 空行も高さを持たせる */
+.text {
+  min-height: 1.55em;
+}
+
+.mention {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.footer {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.send {
+  flex: 1;
+}

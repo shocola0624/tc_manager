@@ -8,7 +8,7 @@ from auth.config import AuthSettings
 from auth.dependencies import get_auth_settings, get_bot_client, get_current_user, require_role
 from auth.discord_client import DiscordBotClient, DiscordOAuthError
 from discord_bot.announce import announce_activity
-from discord_bot.confirm_announce import confirm_activity
+from discord_bot.confirm_announce import CONTENT_LIMIT, compose_confirm_content, confirm_activity
 from discord_bot.write_log import log_write
 from envelope import InvalidRowOut, ListResponse
 from errors import AppError
@@ -18,6 +18,8 @@ from repositories import (
     get_assignments_repository,
     get_budget_items_repository,
     get_items_repository,
+    get_task_assignees_repository,
+    get_tasks_repository,
     get_users_repository,
 )
 from sheets.parsing import parse_records
@@ -25,7 +27,12 @@ from sheets.repository import SheetRepository
 from sheets.schemas import Activity, Role, User
 
 from ._common import make_list_router
-from .activities_schemas import ActivityCreateRequest, ActivityUpdateRequest
+from .activities_schemas import (
+    ActivityCreateRequest,
+    ActivityUpdateRequest,
+    ConfirmPreview,
+    ConfirmRequest,
+)
 
 router = make_list_router(
     prefix="/api/activities",
@@ -200,32 +207,70 @@ async def announce(
     return _find_activity_or_404(activities_repo, activity_id)
 
 
-@router.post(
-    "/{activity_id}/confirm", response_model=Activity, dependencies=[Depends(_can_manage_activities)]
-)
-async def confirm(
+def get_confirm_content(
     activity_id: str,
     activities_repo: SheetRepository = Depends(get_activities_repository),
     users_repo: SheetRepository = Depends(get_users_repository),
     assignments_repo: SheetRepository = Depends(get_assignments_repository),
     items_repo: SheetRepository = Depends(get_items_repository),
     budget_items_repo: SheetRepository = Depends(get_budget_items_repository),
+    tasks_repo: SheetRepository = Depends(get_tasks_repository),
+    task_assignees_repo: SheetRepository = Depends(get_task_assignees_repository),
+) -> tuple[Activity, str]:
+    activity = _find_activity_or_404(activities_repo, activity_id)
+    content = compose_confirm_content(
+        activity,
+        users_repo=users_repo,
+        assignments_repo=assignments_repo,
+        items_repo=items_repo,
+        budget_items_repo=budget_items_repo,
+        tasks_repo=tasks_repo,
+        task_assignees_repo=task_assignees_repo,
+    )
+    return activity, content
+
+
+@router.get(
+    "/{activity_id}/confirm-preview",
+    response_model=ConfirmPreview,
+    dependencies=[Depends(_can_manage_activities)],
+)
+async def confirm_preview(
+    confirm_content: tuple[Activity, str] = Depends(get_confirm_content),
+    users_repo: SheetRepository = Depends(get_users_repository),
+) -> ConfirmPreview:
+    """投稿する本文を、送らずに返す。names はメンションを画面で名前にするための対応表。"""
+    _, content = confirm_content
+    names = {
+        row["discord_user_id"]: row.get("name", "")
+        for row in users_repo.read_all()
+        if f"<@{row.get('discord_user_id')}>" in content
+    }
+    return ConfirmPreview(content=content, names=names, limit=CONTENT_LIMIT)
+
+
+@router.post(
+    "/{activity_id}/confirm", response_model=Activity, dependencies=[Depends(_can_manage_activities)]
+)
+async def confirm(
+    payload: ConfirmRequest,
+    confirm_content: tuple[Activity, str] = Depends(get_confirm_content),
     bot_client: DiscordBotClient = Depends(get_bot_client),
     settings: AuthSettings = Depends(get_auth_settings),
 ) -> Activity:
     """確定情報(日時・場所・器具・予算・タスク等)をまとめて別チャンネルへ投稿する。
     出欠ボタン付きのRSVP告知(announce)とは別物で、何度でも押し直せる。
+
+    確認した本文と今の本文が違うときは投稿しない(確認していない内容を流さないため)。
     """
-    activity = _find_activity_or_404(activities_repo, activity_id)
+    activity, content = confirm_content
+    if payload.content != content:
+        raise AppError(409, "confirm_content_changed", "content changed since preview")
+    if len(content) > CONTENT_LIMIT:
+        raise AppError(422, "confirm_content_too_long", f"{len(content)} > {CONTENT_LIMIT}")
     try:
         await confirm_activity(
-            activity,
-            bot_client=bot_client,
-            users_repo=users_repo,
-            assignments_repo=assignments_repo,
-            items_repo=items_repo,
-            budget_items_repo=budget_items_repo,
-            channel_id=settings.discord_confirm_announce_channel_id,
+            content, bot_client=bot_client, channel_id=settings.discord_confirm_announce_channel_id
         )
     except DiscordOAuthError as exc:
         raise AppError(502, "discord_announce_failed", str(exc)) from exc

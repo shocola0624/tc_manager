@@ -51,6 +51,8 @@
     "conflict": "競合が発生しました。",
     "forbidden": "権限がありません。",
     "internal_error": "エラーが発生しました。しばらくしてから再度お試しください。",
+    "confirm_content_changed": "内容が更新されました。",
+    "confirm_content_too_long": "文字数が上限を超えています。",
     "unknown_error": "予期しないエラーが発生しました。",
     "item_not_found": "持ち物が見つかりません。",
     "owner_not_allowed": "この所有者を指定することはできません。",
@@ -237,7 +239,11 @@
     "modalAddTitle": "活動日を追加",
     "editModalTitle": "活動を編集",
     "confirmButton": "活動を確定する",
-    "confirmActivityConfirm": "確定情報をDiscordの指定チャンネルへ投稿します。よろしいですか?"
+    "confirmPreviewTitle": "投稿の確認",
+    "confirmSend": "送信",
+    "confirmBack": "戻る",
+    "confirmOver": "{count}字超過",
+    "confirmUpdated": "内容が更新されました"
   },
   "attendance": {
     "yourStatus": "あなたの回答",

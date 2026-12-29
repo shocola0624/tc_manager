@@ -348,3 +348,10 @@ export interface AttendanceCheckEntry {
   discord_user_id: string;
   present: boolean;
 }
+
+/** 活動の確定で Discord へ投稿する本文。names はメンション中の ID -> 表示名。 */
+export interface ConfirmPreview {
+  content: string;
+  names: Record<string, string>;
+  limit: number;
+}

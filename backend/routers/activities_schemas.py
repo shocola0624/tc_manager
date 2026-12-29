@@ -25,3 +25,13 @@ class ActivityUpdateRequest(BaseModel):
     owner_id: str | None = Field(default=None, min_length=1)
     tasks: str | None = None
     note: str | None = None
+
+
+class ConfirmPreview(BaseModel):
+    content: str
+    names: dict[str, str]
+    limit: int
+
+
+class ConfirmRequest(BaseModel):
+    content: str

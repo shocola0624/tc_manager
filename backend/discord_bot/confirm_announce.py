@@ -7,13 +7,27 @@ from auth.discord_client import DiscordBotClient
 from sheets.assignments_state import AssignmentSlot, fold_assignment_log
 from sheets.parsing import parse_records
 from sheets.repository import SheetRepository
-from sheets.schemas import Activity, AssignmentLogEntry, BudgetItem, Category, Item
+from sheets.schemas import (
+    Activity,
+    AssignmentLogEntry,
+    BudgetItem,
+    Category,
+    Item,
+    Role,
+    Task,
+    TaskAssignee,
+    TaskStatus,
+)
+from timeutil import JST
 
 from .locales import translate
 
 # RSVP告知(announce.py)とは別の、確定情報をまとめた長文フォーマット用の投稿。
 # ユーザー指定のテンプレートに厳密に従う(CLAUDE.md §7-4: Discord投稿文もtranslate()を通す)。
 _WEEKDAY_JA = ["月", "火", "水", "木", "金", "土", "日"]
+
+# Discord の1メッセージに入る文字数の上限。
+CONTENT_LIMIT = 2000
 
 # 器具グループの出力順。0件のカテゴリーは省略する。
 _CATEGORY_ORDER = [
@@ -29,13 +43,25 @@ _CATEGORY_ORDER = [
 ]
 
 
+def _format_date_ja(dt: datetime) -> str:
+    return f"{dt.month}/{dt.day}({_WEEKDAY_JA[dt.weekday()]})"
+
+
 def _format_datetime_ja(dt: datetime) -> str:
-    weekday = _WEEKDAY_JA[dt.weekday()]
-    return f"{dt.month}/{dt.day}({weekday}) {dt.hour:02d}:{dt.minute:02d}"
+    return f"{_format_date_ja(dt)} {dt.hour:02d}:{dt.minute:02d}"
 
 
 def _mention(discord_user_id: str | None) -> str:
     return f" <@{discord_user_id}>" if discord_user_id else ""
+
+
+def _task_line(task: Task, assignees: list[TaskAssignee]) -> str:
+    parts = [f"・{task.title}"]
+    if task.due_at is not None:
+        parts.append(_format_date_ja(task.due_at.astimezone(JST)))
+    for assignee in assignees:
+        parts.append(f"<@{assignee.member_id}>" if assignee.member_id else assignee.label or "")
+    return " ".join(parts)
 
 
 def build_confirm_announcement_content(
@@ -45,6 +71,7 @@ def build_confirm_announcement_content(
     slots: list[AssignmentSlot],
     items_by_id: dict[str, Item],
     budget_items: list[BudgetItem],
+    tasks: list[tuple[Task, list[TaskAssignee]]] | None = None,
 ) -> str:
     lines: list[str] = [
         "## 1.イベント名",
@@ -103,23 +130,43 @@ def build_confirm_announcement_content(
 
     lines.append("")
     lines.append("## 8.タスク")
-    lines.append(activity.tasks)
+    if activity.tasks:
+        lines.append(activity.tasks)
+    for task, assignees in tasks or []:
+        lines.append(_task_line(task, assignees))
 
     return "\n".join(lines)
 
 
-async def confirm_activity(
+def _open_tasks(
+    activity_id: str, tasks_repo: SheetRepository, task_assignees_repo: SheetRepository
+) -> list[tuple[Task, list[TaskAssignee]]]:
+    """投稿に載せるタスク。この活動の未完了のタスクのうち、部員が見られるものだけを
+    期限順(期限なしは後ろ)に並べる。投稿先は部員も読むチャンネルのため。"""
+    tasks = [
+        task
+        for task in parse_records(tasks_repo.read_all(), Task).valid
+        if task.related_activity_id == activity_id
+        and task.is_active
+        and task.status != TaskStatus.DONE
+        and task.visibility == Role.MEMBER
+    ]
+    tasks.sort(key=lambda task: (task.due_at is None, task.due_at.timestamp() if task.due_at else 0))
+    assignees = parse_records(task_assignees_repo.read_all(), TaskAssignee).valid
+    return [(task, [a for a in assignees if a.task_id == task.task_id]) for task in tasks]
+
+
+def compose_confirm_content(
     activity: Activity,
     *,
-    bot_client: DiscordBotClient,
     users_repo: SheetRepository,
     assignments_repo: SheetRepository,
     items_repo: SheetRepository,
     budget_items_repo: SheetRepository,
-    channel_id: str,
+    tasks_repo: SheetRepository,
+    task_assignees_repo: SheetRepository,
 ) -> str:
-    """確定情報を組み立てて別チャンネルへ投稿する。announce_message_id のような永続化は
-    行わない(何度でも押せて、そのたびに新規メッセージを投稿するだけでよい)。"""
+    """今のデータから、投稿する本文を組み立てる。確認画面と投稿の両方で使う。"""
     owner_raw = find_raw_user(users_repo, activity.owner_id)
     owner_name = owner_raw["name"] if owner_raw else activity.owner_id
 
@@ -136,12 +183,18 @@ async def confirm_activity(
         if item.activity_id == activity.activity_id and item.is_active
     ]
 
-    content = build_confirm_announcement_content(
+    return build_confirm_announcement_content(
         activity,
         owner_name=owner_name,
         slots=slots,
         items_by_id=items_by_id,
         budget_items=budget_items,
+        tasks=_open_tasks(activity.activity_id, tasks_repo, task_assignees_repo),
     )
+
+
+async def confirm_activity(content: str, *, bot_client: DiscordBotClient, channel_id: str) -> str:
+    """確認済みの本文を投稿する。announce_message_id のような永続化は行わない
+    (何度でも押せて、そのたびに新規メッセージを投稿するだけでよい)。"""
     message = await bot_client.create_message(channel_id, {"content": content})
     return message["id"]

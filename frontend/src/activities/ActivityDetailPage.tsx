@@ -7,7 +7,6 @@ import {
   useAttendance,
   useBudgetItems,
   useTasks,
-  useConfirmActivity,
   useUpdateBudgetItem,
   useUpdateTask,
   useCurrentAssignments,
@@ -27,6 +26,7 @@ import { isTaskOverdue } from "../tasks/overdue";
 import { useI18n } from "../i18n/useI18n";
 import { useUserDirectory } from "../users/useUserDirectory";
 import styles from "./ActivityDetailPage.module.css";
+import { ConfirmPostDialog } from "./ConfirmPostDialog";
 import { computeEndTimeIso } from "./dateTime";
 import { canManageActivities } from "./permissions";
 
@@ -49,13 +49,13 @@ export function ActivityDetailPage() {
   const addAssignment = useAddAssignment();
   const removeAssignment = useRemoveAssignment();
   const announceActivity = useAnnounceActivity();
-  const confirmActivity = useConfirmActivity();
   const deleteActivity = useDeleteActivity();
   const updateBudgetItem = useUpdateBudgetItem();
   const updateTask = useUpdateTask();
   const deleteBudgetItem = useDeleteBudgetItem();
 
   const [isChangingAnswer, setIsChangingAnswer] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
 
   const activity = useMemo(
     () => (activitiesQuery.data?.data ?? []).find((a) => a.activity_id === activityId),
@@ -544,17 +544,12 @@ export function ActivityDetailPage() {
           )}
 
           {canManage && (
-            <Button
-              variant="primary"
-              disabled={confirmActivity.isPending}
-              onClick={() => {
-                if (window.confirm(t("activities.confirmActivityConfirm"))) {
-                  confirmActivity.mutate(activity.activity_id);
-                }
-              }}
-            >
+            <Button variant="primary" onClick={() => setIsConfirming(true)}>
               {t("activities.confirmButton")}
             </Button>
+          )}
+          {isConfirming && (
+            <ConfirmPostDialog activityId={activity.activity_id} onClose={() => setIsConfirming(false)} />
           )}
         </div>
       </main>

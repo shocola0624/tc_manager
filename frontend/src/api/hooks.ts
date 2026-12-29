@@ -17,6 +17,7 @@ import type {
   AttendanceCheckResponse,
   User,
   Activity,
+  ConfirmPreview,
   ActivityCreateRequest,
   ActivityUpdateRequest,
   AssignmentAddRequest,
@@ -172,10 +173,21 @@ export function useAnnounceActivity() {
   });
 }
 
+/** 投稿前の確認用。古い内容を見せないよう、開くたびに取り直して残さない。 */
+export function useConfirmPreview(activityId: string) {
+  return useQuery<ConfirmPreview, ApiError>({
+    queryKey: ["confirm-preview", activityId],
+    queryFn: () => activitiesApi.confirmPreview(activityId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+  });
+}
+
 export function useConfirmActivity() {
   const queryClient = useQueryClient();
-  return useMutation<Activity, ApiError, string>({
-    mutationFn: (activityId) => activitiesApi.confirm(activityId),
+  return useMutation<Activity, ApiError, { activityId: string; content: string }>({
+    mutationFn: ({ activityId, content }) => activitiesApi.confirm(activityId, content),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["activities"] });
     },

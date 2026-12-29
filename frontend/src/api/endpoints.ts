@@ -1,6 +1,7 @@
 import { API_BASE, apiClient } from "./client";
 import type {
   Activity,
+  ConfirmPreview,
   ActivityCreateRequest,
   ActivityUpdateRequest,
   Attendance,
@@ -81,8 +82,10 @@ export const activitiesApi = {
     apiClient.delete<Activity>(`/api/activities/${encodeURIComponent(activityId)}`),
   announce: (activityId: string) =>
     apiClient.post<Activity>(`/api/activities/${encodeURIComponent(activityId)}/announce`),
-  confirm: (activityId: string) =>
-    apiClient.post<Activity>(`/api/activities/${encodeURIComponent(activityId)}/confirm`),
+  confirmPreview: (activityId: string) =>
+    apiClient.get<ConfirmPreview>(`/api/activities/${encodeURIComponent(activityId)}/confirm-preview`),
+  confirm: (activityId: string, content: string) =>
+    apiClient.post<Activity>(`/api/activities/${encodeURIComponent(activityId)}/confirm`, { content }),
 };
 
 export const attendanceApi = {

@@ -202,42 +202,7 @@ def test_budget_total_omitted_when_no_budget_items():
     assert "合計" not in content
 
 
-async def test_confirm_activity_posts_to_given_channel_without_persisting_message_id(fake_client_factory):
-    activities_sheet = fake_client_factory(
-        "activities",
-        header=ACTIVITIES_HEADER,
-        rows=[
-            [
-                "activity_1",
-                "2026-09-10T14:00:00+09:00",
-                "120",
-                "部室",
-                "定例会",
-                "",
-                "",
-                "o1",
-                "",
-                "",
-                "",
-                "TRUE",
-            ]
-        ],
-    )
-    activities_repo = SheetRepository(activities_sheet, "activities")
-    users_repo = SheetRepository(
-        fake_client_factory(
-            "users", header=USERS_HEADER, rows=[["o1", "みなと", "officer", "TRUE", "ja", "2026-01-01T00:00:00+09:00"]]
-        ),
-        "users",
-    )
-    assignments_repo = AppendOnlyRepository(
-        fake_client_factory("assignments", header=ASSIGNMENTS_HEADER, rows=[]), "assignments"
-    )
-    items_repo = SheetRepository(fake_client_factory("items", header=ITEMS_HEADER, rows=[]), "items")
-    budget_items_repo = SheetRepository(
-        fake_client_factory("budget_items", header=BUDGET_ITEMS_HEADER, rows=[]), "budget_items"
-    )
-
+async def test_confirm_activity_posts_the_given_content_to_the_channel():
     class FakeBotClient:
         def __init__(self) -> None:
             self.calls: list[tuple[str, dict]] = []
@@ -248,20 +213,7 @@ async def test_confirm_activity_posts_to_given_channel_without_persisting_messag
 
     bot_client = FakeBotClient()
 
-    activity = parse_records(activities_repo.read_all(), Activity).valid[0]
-
-    message_id = await confirm_activity(
-        activity,
-        bot_client=bot_client,
-        users_repo=users_repo,
-        assignments_repo=assignments_repo,
-        items_repo=items_repo,
-        budget_items_repo=budget_items_repo,
-        channel_id="confirm-channel-1",
-    )
+    message_id = await confirm_activity("本文", bot_client=bot_client, channel_id="confirm-channel-1")
 
     assert message_id == "msg-confirm-1"
-    assert bot_client.calls[0][0] == "confirm-channel-1"
-    # announce_message_id のような永続化はしない(activities シートは書き換えない)
-    stored = activities_repo.read_all()
-    assert stored[0]["announce_message_id"] == ""
+    assert bot_client.calls == [("confirm-channel-1", {"content": "本文"})]
